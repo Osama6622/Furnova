@@ -1,0 +1,239 @@
+<script setup>
+import { reactive, ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+import api from '@/services/api';
+import { useAuthStore } from '@/stores/authStore';
+import { useCartStore } from '@/stores/cartStore';
+import { useOrdersStore } from '@/stores/ordersStore';
+import { useToastStore } from '@/stores/toastStore';
+import EmptyState from '@/components/common/EmptyState.vue';
+import { formatPrice } from '@/utils/formatters';
+
+const router = useRouter();
+const auth = useAuthStore();
+const cart = useCartStore();
+const ordersStore = useOrdersStore();
+const toast = useToastStore();
+
+const steps = ['Customer', 'Address', 'Shipping', 'Payment', 'Review'];
+const step = ref(0);
+const placing = ref(false);
+const stepError = ref('');
+const addresses = ref([]);
+
+const form = reactive({
+  shippingName: `${auth.user?.firstName || ''} ${auth.user?.lastName || ''}`.trim(),
+  shippingEmail: auth.user?.email || '',
+  shippingPhone: auth.user?.phone || '',
+  shippingStreet: '',
+  shippingCity: '',
+  shippingState: '',
+  shippingPostalCode: '',
+  shippingCountry: 'United States',
+  shippingMethod: 'STANDARD',
+  paymentMethod: 'MOCK_CARD',
+  notes: '',
+  card: { cardholderName: '', cardNumber: '4242 4242 4242 4242', expiry: '12/30', cvc: '123' },
+});
+
+const methods = [
+  { id: 'STANDARD', label: 'Standard ground delivery', eta: '5–7 business days', price: 49, free: 1000 },
+  { id: 'EXPRESS', label: 'Express freight', eta: '2–3 business days', price: 99, free: null },
+  { id: 'WHITE_GLOVE', label: 'White-glove in-room assembly', eta: 'Scheduled by appointment', price: 149, free: 2000 },
+];
+
+const shipping = computed(() => {
+  const m = methods.find((x) => x.id === form.shippingMethod);
+  if (cart.subtotal <= 0) return 0;
+  return m.free !== null && cart.subtotal >= m.free ? 0 : m.price;
+});
+const taxable = computed(() => Math.max(0, cart.subtotal - cart.couponDiscount));
+const tax = computed(() => Math.round(taxable.value * 0.08 * 100) / 100);
+const total = computed(() => Math.round((taxable.value + shipping.value + tax.value) * 100) / 100);
+
+function useAddress(a) {
+  form.shippingName = a.fullName;
+  form.shippingPhone = a.phone;
+  form.shippingStreet = a.apartment ? `${a.street}, ${a.apartment}` : a.street;
+  form.shippingCity = a.city;
+  form.shippingState = a.state;
+  form.shippingPostalCode = a.postalCode;
+  form.shippingCountry = a.country;
+}
+
+function validateStep() {
+  stepError.value = '';
+  if (step.value === 0) {
+    if (!form.shippingName.trim() || !/^\S+@\S+\.\S+$/.test(form.shippingEmail) || form.shippingPhone.trim().length < 5) {
+      stepError.value = 'Please enter your name, a valid email and phone number.';
+      return false;
+    }
+  }
+  if (step.value === 1) {
+    if (!form.shippingStreet.trim() || !form.shippingCity.trim() || !form.shippingState.trim() || form.shippingPostalCode.trim().length < 3) {
+      stepError.value = 'Please complete the full shipping address.';
+      return false;
+    }
+  }
+  if (step.value === 3 && form.paymentMethod === 'MOCK_CARD') {
+    const digits = form.card.cardNumber.replace(/\s/g, '');
+    if (!/^\d{12,19}$/.test(digits) || !/^\d{3,4}$/.test(form.card.cvc) || form.card.expiry.length < 4 || form.card.cardholderName.trim().length < 2) {
+      stepError.value = 'Please enter valid (test) card details.';
+      return false;
+    }
+  }
+  return true;
+}
+
+function next() { if (validateStep()) step.value++; }
+function back() { stepError.value = ''; step.value--; }
+
+async function placeOrder() {
+  placing.value = true;
+  try {
+    const payload = {
+      shippingName: form.shippingName,
+      shippingEmail: form.shippingEmail,
+      shippingPhone: form.shippingPhone,
+      shippingStreet: form.shippingStreet,
+      shippingCity: form.shippingCity,
+      shippingState: form.shippingState,
+      shippingPostalCode: form.shippingPostalCode,
+      shippingCountry: form.shippingCountry,
+      shippingMethod: form.shippingMethod,
+      paymentMethod: form.paymentMethod,
+      couponCode: cart.appliedCoupon?.code || null,
+      notes: form.notes || null,
+      cardDetails: form.paymentMethod === 'MOCK_CARD' ? form.card : null,
+    };
+    const order = await ordersStore.placeOrder(payload);
+    cart.clearLocalState();
+    toast.success('Order placed successfully!');
+    router.replace({ name: 'order-confirmation', params: { id: order.id } });
+  } catch (err) {
+    toast.error(err.response?.data?.details?.[0]?.message || err.friendlyMessage);
+    await cart.fetchCart();
+  } finally {
+    placing.value = false;
+  }
+}
+
+onMounted(async () => {
+  await cart.fetchCart();
+  try {
+    const { data } = await api.get('/users/addresses');
+    addresses.value = data.data.addresses;
+    const def = addresses.value.find((a) => a.isDefault) || addresses.value[0];
+    if (def) useAddress(def);
+  } catch { /* optional */ }
+});
+</script>
+
+<template>
+  <div class="container py-4">
+    <h1 class="mb-3">Checkout</h1>
+    <EmptyState v-if="cart.items.length === 0" icon="bi-bag" title="Your cart is empty" action-label="Browse products" action-to="/products" />
+
+    <template v-else>
+      <ol class="list-unstyled d-flex flex-wrap gap-2 mb-4 small">
+        <li v-for="(s, i) in steps" :key="s" class="badge rounded-pill px-3 py-2" :class="i === step ? 'bg-dark' : i < step ? 'bg-success' : 'bg-secondary-subtle text-dark'">
+          {{ i + 1 }}. {{ s }}
+        </li>
+      </ol>
+
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="furnova-card p-4">
+            <div v-if="stepError" class="alert alert-danger py-2 small" role="alert">{{ stepError }}</div>
+
+            <div v-if="step === 0">
+              <h4 class="font-serif">Customer information</h4>
+              <div class="row g-3">
+                <div class="col-12"><label class="form-label">Full name</label><input v-model="form.shippingName" class="form-control" /></div>
+                <div class="col-md-6"><label class="form-label">Email</label><input v-model="form.shippingEmail" type="email" class="form-control" /></div>
+                <div class="col-md-6"><label class="form-label">Phone</label><input v-model="form.shippingPhone" class="form-control" /></div>
+              </div>
+            </div>
+
+            <div v-else-if="step === 1">
+              <h4 class="font-serif">Shipping address</h4>
+              <div v-if="addresses.length" class="mb-3">
+                <label class="form-label">Use a saved address</label>
+                <div class="d-flex flex-wrap gap-2">
+                  <button v-for="a in addresses" :key="a.id" type="button" class="btn btn-sm btn-furnova-outline" @click="useAddress(a)">{{ a.label }} — {{ a.street }}</button>
+                </div>
+              </div>
+              <div class="row g-3">
+                <div class="col-12"><label class="form-label">Street address</label><input v-model="form.shippingStreet" class="form-control" /></div>
+                <div class="col-md-6"><label class="form-label">City</label><input v-model="form.shippingCity" class="form-control" /></div>
+                <div class="col-md-3"><label class="form-label">State</label><input v-model="form.shippingState" class="form-control" /></div>
+                <div class="col-md-3"><label class="form-label">Postal code</label><input v-model="form.shippingPostalCode" class="form-control" /></div>
+                <div class="col-12"><label class="form-label">Country</label><input v-model="form.shippingCountry" class="form-control" /></div>
+                <div class="col-12"><label class="form-label">Delivery notes (optional)</label><textarea v-model="form.notes" rows="2" class="form-control"></textarea></div>
+              </div>
+            </div>
+
+            <div v-else-if="step === 2">
+              <h4 class="font-serif">Shipping method</h4>
+              <label v-for="m in methods" :key="m.id" class="d-flex align-items-center gap-3 border rounded-3 p-3 mb-2" :class="{ 'border-dark': form.shippingMethod === m.id }" style="cursor: pointer">
+                <input v-model="form.shippingMethod" type="radio" class="form-check-input mt-0" :value="m.id" />
+                <div class="flex-grow-1"><div class="fw-medium">{{ m.label }}</div><small class="text-muted-warm">{{ m.eta }}</small></div>
+                <strong>{{ m.free !== null && cart.subtotal >= m.free ? 'Free' : formatPrice(m.price) }}</strong>
+              </label>
+            </div>
+
+            <div v-else-if="step === 3">
+              <h4 class="font-serif">Payment method</h4>
+              <label class="d-flex align-items-center gap-3 border rounded-3 p-3 mb-2" :class="{ 'border-dark': form.paymentMethod === 'MOCK_CARD' }" style="cursor: pointer">
+                <input v-model="form.paymentMethod" type="radio" class="form-check-input mt-0" value="MOCK_CARD" />
+                <div><div class="fw-medium"><i class="bi bi-credit-card me-2"></i>Pay online (simulated gateway)</div><small class="text-muted-warm">Demo only — no real charge is made.</small></div>
+              </label>
+              <label class="d-flex align-items-center gap-3 border rounded-3 p-3 mb-3" :class="{ 'border-dark': form.paymentMethod === 'COD' }" style="cursor: pointer">
+                <input v-model="form.paymentMethod" type="radio" class="form-check-input mt-0" value="COD" />
+                <div><div class="fw-medium"><i class="bi bi-cash-coin me-2"></i>Cash on delivery</div><small class="text-muted-warm">Pay when your order arrives.</small></div>
+              </label>
+              <div v-if="form.paymentMethod === 'MOCK_CARD'" class="row g-3">
+                <div class="col-12"><div class="alert alert-info py-2 small mb-0">Test mode: any card number with 12+ digits works. Card data is never stored — only the last 4 digits.</div></div>
+                <div class="col-12"><label class="form-label">Cardholder name</label><input v-model="form.card.cardholderName" class="form-control" autocomplete="cc-name" /></div>
+                <div class="col-12"><label class="form-label">Card number</label><input v-model="form.card.cardNumber" class="form-control" inputmode="numeric" autocomplete="cc-number" /></div>
+                <div class="col-6"><label class="form-label">Expiry (MM/YY)</label><input v-model="form.card.expiry" class="form-control" autocomplete="cc-exp" /></div>
+                <div class="col-6"><label class="form-label">CVC</label><input v-model="form.card.cvc" class="form-control" autocomplete="cc-csc" /></div>
+              </div>
+            </div>
+
+            <div v-else>
+              <h4 class="font-serif">Review your order</h4>
+              <div class="row g-3 small mb-3">
+                <div class="col-md-6"><strong>Ship to</strong><br />{{ form.shippingName }}<br />{{ form.shippingStreet }}<br />{{ form.shippingCity }}, {{ form.shippingState }} {{ form.shippingPostalCode }}<br />{{ form.shippingCountry }}</div>
+                <div class="col-md-6"><strong>Contact</strong><br />{{ form.shippingEmail }}<br />{{ form.shippingPhone }}<br /><strong>Method:</strong> {{ methods.find((m) => m.id === form.shippingMethod).label }}<br /><strong>Payment:</strong> {{ form.paymentMethod === 'COD' ? 'Cash on delivery' : 'Online (simulated)' }}</div>
+              </div>
+              <div v-for="i in cart.items" :key="i.id" class="d-flex justify-content-between border-top py-2 small">
+                <span>{{ i.quantity }} × {{ i.product.name }} <span class="text-muted-warm">{{ [i.selectedColor, i.selectedSize].filter(Boolean).join(' · ') }}</span></span>
+                <span>{{ formatPrice(i.unitPrice * i.quantity) }}</span>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between mt-4">
+              <button class="btn btn-furnova-outline" :disabled="step === 0 || placing" @click="back">Back</button>
+              <button v-if="step < 4" class="btn btn-furnova px-4" @click="next">Continue</button>
+              <button v-else class="btn btn-furnova px-4" :disabled="placing" @click="placeOrder">{{ placing ? 'Placing order…' : `Place order · ${formatPrice(total)}` }}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="furnova-card p-4">
+            <h5 class="font-serif fs-4">Summary</h5>
+            <div class="d-flex justify-content-between mb-2"><span>Subtotal</span><span>{{ formatPrice(cart.subtotal) }}</span></div>
+            <div v-if="cart.couponDiscount" class="d-flex justify-content-between mb-2 text-success"><span>Discount ({{ cart.appliedCoupon.code }})</span><span>−{{ formatPrice(cart.couponDiscount) }}</span></div>
+            <div class="d-flex justify-content-between mb-2"><span>Shipping</span><span>{{ shipping ? formatPrice(shipping) : 'Free' }}</span></div>
+            <div class="d-flex justify-content-between mb-2"><span>Tax (8%)</span><span>{{ formatPrice(tax) }}</span></div>
+            <hr />
+            <div class="d-flex justify-content-between fs-5 fw-semibold"><span>Total</span><span>{{ formatPrice(total) }}</span></div>
+            <p class="small text-muted-warm mt-2 mb-0">Prices are verified again by our server when you place the order.</p>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>
