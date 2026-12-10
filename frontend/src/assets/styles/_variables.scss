@@ -1,0 +1,35 @@
+// Furnova Design System Tokens
+$furnova-primary: #252525;
+$furnova-secondary: #b89b7a;
+$furnova-secondary-dark: #9c7f5e;
+$furnova-bg: #f8f7f4;
+$furnova-surface: #ffffff;
+$furnova-sand: #efeae1;
+$furnova-border: #e6e1d8;
+$furnova-text: #252525;
+$furnova-muted: #777777;
+$furnova-success: #3e6b52;
+$furnova-danger: #b5453a;
+$furnova-warning: #c4882b;
+
+// Bootstrap 5 Variable Overrides
+$primary: $furnova-primary;
+$secondary: $furnova-secondary;
+$body-bg: $furnova-bg;
+$body-color: $furnova-text;
+$border-color: $furnova-border;
+$border-radius: 0.5rem;
+$border-radius-lg: 0.85rem;
+$border-radius-sm: 0.35rem;
+$font-family-sans-serif: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+$headings-font-family: 'Cormorant Garamond', Georgia, serif;
+$headings-font-weight: 600;
+$btn-padding-y: 0.65rem;
+$btn-padding-x: 1.4rem;
+$btn-font-weight: 500;
+$input-bg: #ffffff;
+$input-border-color: #dcd6cb;
+$input-focus-border-color: $furnova-secondary;
+$input-focus-box-shadow: 0 0 0 0.2rem rgba(184, 155, 122, 0.2);
+$card-border-color: transparent;
+$card-border-radius: 0.75rem;

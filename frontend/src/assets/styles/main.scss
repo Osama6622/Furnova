@@ -1,0 +1,151 @@
+@import './variables';
+@import 'bootstrap/scss/bootstrap';
+
+:root {
+  --furnova-primary: #{$furnova-primary};
+  --furnova-secondary: #{$furnova-secondary};
+  --furnova-secondary-dark: #{$furnova-secondary-dark};
+  --furnova-bg: #{$furnova-bg};
+  --furnova-surface: #{$furnova-surface};
+  --furnova-sand: #{$furnova-sand};
+  --furnova-border: #{$furnova-border};
+  --furnova-muted: #{$furnova-muted};
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--furnova-bg);
+  color: var(--furnova-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: -0.01em;
+}
+
+.eyebrow {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--furnova-secondary-dark);
+}
+
+.furnova-card {
+  background: var(--furnova-surface);
+  border: 1px solid rgba(230, 225, 216, 0.75);
+  border-radius: 0.85rem;
+  transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+
+  &:hover {
+    border-color: rgba(184, 155, 122, 0.55);
+    box-shadow: 0 14px 32px rgba(37, 37, 37, 0.06);
+  }
+}
+
+.btn-furnova {
+  background-color: var(--furnova-primary);
+  color: #ffffff;
+  border: 1px solid var(--furnova-primary);
+  border-radius: 0.5rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition: all 0.2s ease;
+
+  &:hover, &:focus {
+    background-color: #3a3a3a;
+    border-color: #3a3a3a;
+    color: #ffffff;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.btn-furnova-accent {
+  background-color: var(--furnova-secondary);
+  color: #ffffff;
+  border: 1px solid var(--furnova-secondary);
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+
+  &:hover, &:focus {
+    background-color: var(--furnova-secondary-dark);
+    border-color: var(--furnova-secondary-dark);
+    color: #ffffff;
+  }
+}
+
+.btn-furnova-outline {
+  background-color: transparent;
+  color: var(--furnova-primary);
+  border: 1px solid #d5cfc4;
+  border-radius: 0.5rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+
+  &:hover, &:focus {
+    background-color: var(--furnova-primary);
+    border-color: var(--furnova-primary);
+    color: #ffffff;
+  }
+}
+
+.section-pad {
+  padding-top: 4.5rem;
+  padding-bottom: 4.5rem;
+}
+
+.img-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.text-muted-warm {
+  color: var(--furnova-muted);
+}
+
+.bg-sand {
+  background-color: var(--furnova-sand);
+}
+
+.badge-soft {
+  background-color: var(--furnova-sand);
+  color: var(--furnova-primary);
+  font-weight: 500;
+  padding: 0.35em 0.7em;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
+.form-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #444;
+}
+
+.table {
+  --bs-table-bg: transparent;
+  th {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--furnova-muted);
+    font-weight: 600;
+    border-bottom-color: var(--furnova-border);
+  }
+  td {
+    vertical-align: middle;
+    border-bottom-color: #f0ece4;
+  }
+}
