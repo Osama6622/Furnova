@@ -94,6 +94,8 @@ model Category {
   name        String    @unique
   slug        String    @unique
   description String?
+  nameAr        String?
+  descriptionAr String?
   imageUrl    String?
   sortOrder   Int       @default(0)
   createdAt   DateTime  @default(now())
@@ -124,6 +126,9 @@ model Product {
   sku            String         @unique
   description    String
   shortDesc      String?
+  nameAr         String?
+  shortDescAr    String?
+  descriptionAr  String?
   price          Decimal        @db.Decimal(10, 2)
   discountPrice  Decimal?       @db.Decimal(10, 2)
   stock          Int            @default(0)

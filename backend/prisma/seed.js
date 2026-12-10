@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { categoriesAr, productsAr } from './translations.ar.js';
 
 const prisma = new PrismaClient();
 
@@ -1403,6 +1404,15 @@ async function main() {
     seededProducts.push(product);
   }
   console.log(`Seeded ${seededProducts.length} products.`);
+
+  // 4b. Apply Arabic translations (categories + products)
+  for (const [slug, tr] of Object.entries(categoriesAr)) {
+    await prisma.category.update({ where: { slug }, data: tr });
+  }
+  for (const [slug, tr] of Object.entries(productsAr)) {
+    await prisma.product.update({ where: { slug }, data: tr });
+  }
+  console.log('Applied Arabic translations.');
 
   // 5. Seed Reviews & Update Product Ratings
   let reviewCountTotal = 0;

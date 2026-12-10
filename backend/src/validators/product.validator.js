@@ -5,6 +5,9 @@ export const createProductSchema = z.object({
   sku: z.string().trim().min(2, 'SKU is required').max(60),
   description: z.string().trim().min(10, 'Description must be at least 10 characters'),
   shortDesc: z.string().trim().max(300).optional().nullable(),
+  nameAr: z.string().trim().max(180).optional().nullable(),
+  shortDescAr: z.string().trim().max(300).optional().nullable(),
+  descriptionAr: z.string().trim().optional().nullable(),
   price: z.coerce.number().positive('Price must be greater than 0'),
   discountPrice: z.union([z.coerce.number().positive(), z.null(), z.literal('')]).optional().transform((v) => (v === '' ? null : v)),
   stock: z.coerce.number().int().min(0, 'Stock cannot be negative').default(0),
@@ -37,6 +40,8 @@ export const updateProductSchema = createProductSchema.partial();
 export const createCategorySchema = z.object({
   name: z.string().trim().min(2, 'Category name is required').max(100),
   description: z.string().trim().max(500).optional().nullable(),
+  nameAr: z.string().trim().max(100).optional().nullable(),
+  descriptionAr: z.string().trim().max(500).optional().nullable(),
   imageUrl: z.string().trim().optional().nullable(),
   sortOrder: z.coerce.number().int().optional().default(0),
 });

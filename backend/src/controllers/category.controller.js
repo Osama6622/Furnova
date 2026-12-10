@@ -27,13 +27,15 @@ export const listCategories = asyncHandler(async (_req, res) => {
 });
 
 export const createCategory = asyncHandler(async (req, res) => {
-  const { name, description, imageUrl, sortOrder } = req.body;
+  const { name, description, imageUrl, sortOrder, nameAr, descriptionAr } = req.body;
   const slug = slugify(name);
 
   const category = await prisma.category.create({
     data: {
       name,
       slug,
+      nameAr: nameAr || null,
+      descriptionAr: descriptionAr || null,
       description: description || null,
       imageUrl: imageUrl || null,
       sortOrder: sortOrder ?? 0,
