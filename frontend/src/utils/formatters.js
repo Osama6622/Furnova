@@ -1,4 +1,4 @@
-const UPLOADS_BASE = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000/uploads';
+const UPLOADS_BASE = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5001/uploads';
 
 export const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80';

@@ -19,7 +19,12 @@ app.use(
 
 app.use(
   cors({
-    origin: [env.frontendUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: (origin, cb) => {
+      // Allow same-origin/tools (no Origin header), the configured frontend, and localhost in dev.
+      const isLocalDev = env.nodeEnv !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || '');
+      if (!origin || origin === env.frontendUrl || isLocalDev) return cb(null, true);
+      return cb(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   })
 );

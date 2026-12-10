@@ -1,0 +1,62 @@
+const B = 'http://localhost:5001/api';
+const call = async (m, p, body, tok) => {
+  const r = await fetch(B + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  return { s: r.status, j };
+};
+const ok = (n, c, x = '') => console.log(c ? 'PASS' : 'FAIL', n, c ? '' : JSON.stringify(x));
+
+const a = (await call('POST', '/auth/login', { email: 'admin@furnova.com', password: 'Admin@123456' })).j.data.token;
+const cat = await call('POST', '/categories', { name: 'Smoke Cat ' + Date.now(), sortOrder: 99 }, a);
+ok('create category', cat.s === 201, cat.j);
+const cats = (await call('GET', '/categories')).j.data.categories;
+const brands = (await call('GET', '/brands')).j.data.brands;
+ok('brands 10', brands.length === 10);
+const up = await call('PUT', `/categories/${cat.j.data.category.id}`, { description: 'edited' }, a);
+ok('edit category', up.s === 200 && up.j.data.category.description === 'edited', up.j);
+const prod = await call('POST', '/products', { name: 'Smoke Chair', sku: 'SMK-' + Date.now(), description: 'A test chair for smoke tests.', price: 100, discountPrice: 80, stock: 7, categoryId: cat.j.data.category.id, brandId: brands[0].id, colors: ['Red'], images: [{ url: 'https://images.unsplash.com/photo-1592078615290-033ee584e267?w=400' }] }, a);
+ok('create product', prod.s === 201, prod.j);
+const pid = prod.j.data.product.id;
+const pu = await call('PUT', `/products/${pid}`, { price: 120, stock: 3, discountPrice: null }, a);
+ok('edit product', pu.s === 200 && pu.j.data.product.price === 120 && pu.j.data.product.discountPrice === null && pu.j.data.product.stock === 3, pu.j);
+ok('cannot delete non-empty category', (await call('DELETE', `/categories/${cat.j.data.category.id}`, null, a)).s === 400);
+const co = await call('POST', '/coupons', { code: 'smoke' + Date.now() % 1000, discountType: 'FIXED', discountValue: 15, minOrderAmount: '', maxDiscount: '', usageLimit: 5, expiresAt: '2030-01-01', isActive: true }, a);
+ok('create coupon', co.s === 201, co.j);
+ok('edit coupon', (await call('PUT', `/coupons/${co.j.data.coupon.id}`, { discountValue: 20, expiresAt: '' }, a)).s === 200);
+ok('delete coupon', (await call('DELETE', `/coupons/${co.j.data.coupon.id}`, null, a)).s === 200);
+
+// customer order -> admin manages it
+const c = (await call('POST', '/auth/login', { email: 'customer@furnova.com', password: 'Customer@123456' })).j.data.token;
+await call('DELETE', '/cart', null, c);
+await call('POST', '/cart/items', { productId: pid, quantity: 2 }, c);
+const o = await call('POST', '/orders', { shippingName: 'M L', shippingEmail: 'customer@furnova.com', shippingPhone: '5551234', shippingStreet: '1 A St', shippingCity: 'SF', shippingState: 'CA', shippingPostalCode: '94107', paymentMethod: 'COD' }, c);
+ok('COD order', o.s === 201 && o.j.data.order.status === 'PENDING' && o.j.data.order.paymentStatus === 'PENDING', o.j);
+const oid = o.j.data.order.id;
+const st = await call('PUT', `/admin/orders/${oid}`, { status: 'SHIPPED', paymentStatus: 'PAID', trackingNumber: 'TRK1' }, a);
+ok('admin ship order', st.s === 200 && st.j.data.order.status === 'SHIPPED', st.j);
+ok('stock after order = 1', (await call('GET', `/products/${pid}`)).j.data.product.stock === 1);
+const cn = await call('PUT', `/admin/orders/${oid}`, { status: 'CANCELLED' }, a);
+ok('admin cancel restores stock', cn.s === 200 && (await call('GET', `/products/${pid}`)).j.data.product.stock === 3);
+const ao = await call('GET', '/admin/orders?search=' + o.j.data.order.orderNumber, null, a);
+ok('admin order search', ao.j.data.orders.length === 1);
+const cust = (await call('GET', '/admin/customers', null, a)).j.data.customers;
+ok('customers >= 11', cust.length >= 11);
+const tgt = cust.find((x) => x.email === 'amelia.hart@example.com');
+const t1 = await call('PATCH', `/admin/customers/${tgt.id}/toggle-status`, null, a);
+const lg = await call('POST', '/auth/login', { email: 'amelia.hart@example.com', password: 'Customer@123456' });
+ok('deactivated customer cannot login', t1.j.data.customer.isActive === false && lg.s === 403, lg.j);
+await call('PATCH', `/admin/customers/${tgt.id}/toggle-status`, null, a);
+ok('customer detail', (await call('GET', `/admin/customers/${tgt.id}`, null, a)).j.data.customer.orders.length >= 0);
+const rev = (await call('GET', '/admin/revenue', null, a)).j.data.monthly;
+ok('revenue 6 months', rev.length === 6 && rev.some((m) => m.revenue > 0), rev);
+const fp = await call('POST', '/auth/forgot-password', { email: 'liam.carter@example.com' });
+const rp = await call('POST', '/auth/reset-password', { token: fp.j.data.devResetToken, password: 'Customer@123456' });
+ok('forgot/reset password', rp.s === 200, rp.j);
+const wl = await call('POST', '/wishlist', { productId: pid }, c);
+ok('wishlist add/remove', wl.s === 201 && (await call('DELETE', `/wishlist/${pid}`, null, c)).j.data.items.length === 0);
+const rv = await call('POST', `/products/${pid}/reviews`, { rating: 4, comment: 'Nice chair overall' }, c);
+ok('review + rating sync', rv.s === 201 && (await call('GET', `/products/${pid}`)).j.data.product.reviewCount === 1);
+// cleanup
+ok('delete product', (await call('DELETE', `/products/${pid}`, null, a)).s === 200);
+const gone = await call('GET', `/products/${pid}`);
+console.log('product after delete status', gone.s, '(archived if referenced by orders)');
