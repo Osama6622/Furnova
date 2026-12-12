@@ -67,62 +67,73 @@ async function logout() {
       </form>
 
       <div class="ms-auto d-flex align-items-center gap-1 gap-md-2">
+        <!-- Currency -->
         <div class="dropdown">
           <button
-            class="btn btn-light rounded-pill px-3 small fw-medium border dropdown-toggle"
+            class="nav-pill dropdown-toggle"
+            type="button"
             data-bs-toggle="dropdown"
+            aria-expanded="false"
             :aria-label="t('nav.currency')"
           >
-            <i class="bi bi-currency-exchange me-1"></i>{{ currency.current.code }}
+            <i class="bi bi-currency-exchange"></i>
+            <span>{{ currency.current.code }}</span>
           </button>
-          <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+          <ul class="dropdown-menu dropdown-menu-end nav-menu">
+            <li class="nav-menu-header">{{ t('nav.currency') }}</li>
             <li v-for="c in currency.currencies" :key="c.code">
               <button
-                class="dropdown-item d-flex justify-content-between gap-3"
-                :class="{ active: c.code === currency.code }"
+                class="dropdown-item"
+                :class="{ selected: c.code === currency.code }"
                 @click="currency.setCurrency(c.code)"
               >
-                <span>{{ localized(c, 'name') }}</span><span class="opacity-75">{{ c.code }}</span>
+                <span class="nav-menu-code">{{ c.code }}</span>
+                <span class="flex-grow-1">{{ localized(c, 'name') }}</span>
+                <i class="bi bi-check2 nav-menu-check"></i>
               </button>
             </li>
           </ul>
         </div>
 
+        <!-- Language -->
         <button
           type="button"
-          class="btn btn-light rounded-pill px-3 small fw-medium border"
+          class="nav-pill"
           :aria-label="locale === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'"
           @click="toggleLocale"
         >
-          <i class="bi bi-translate me-1"></i>
+          <i class="bi bi-translate"></i>
           <span>{{ locale === 'ar' ? 'EN' : 'العربية' }}</span>
         </button>
 
+        <!-- Account -->
         <div v-if="auth.isAuthenticated" class="dropdown">
-          <button class="btn btn-light rounded-pill px-3 dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
-            <i class="bi bi-person-circle fs-5"></i>
-            <span class="d-none d-md-inline small">{{ auth.user.firstName }}</span>
+          <button class="nav-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle fs-6"></i>
+            <span class="d-none d-md-inline">{{ auth.user.firstName }}</span>
           </button>
-          <ul class="dropdown-menu dropdown-menu-end shadow border-0">
-            <li><router-link class="dropdown-item" to="/account">{{ t('nav.myAccount') }}</router-link></li>
-            <li><router-link class="dropdown-item" to="/account/orders">{{ t('nav.myOrders') }}</router-link></li>
-            <li><router-link class="dropdown-item" to="/account/wishlist">{{ t('nav.wishlist') }}</router-link></li>
-            <li v-if="auth.isAdmin"><router-link class="dropdown-item" to="/admin">{{ t('nav.adminDashboard') }}</router-link></li>
+          <ul class="dropdown-menu dropdown-menu-end nav-menu">
+            <li class="nav-menu-header">{{ auth.fullName }}<small>{{ auth.user.email }}</small></li>
+            <li><router-link class="dropdown-item" to="/account"><i class="bi bi-person"></i>{{ t('nav.myAccount') }}</router-link></li>
+            <li><router-link class="dropdown-item" to="/account/orders"><i class="bi bi-box-seam"></i>{{ t('nav.myOrders') }}</router-link></li>
+            <li><router-link class="dropdown-item" to="/account/wishlist"><i class="bi bi-heart"></i>{{ t('nav.wishlist') }}</router-link></li>
+            <li v-if="auth.isAdmin"><router-link class="dropdown-item" to="/admin"><i class="bi bi-speedometer2"></i>{{ t('nav.adminDashboard') }}</router-link></li>
             <li><hr class="dropdown-divider" /></li>
-            <li><button class="dropdown-item text-danger" @click="logout">{{ t('nav.signOut') }}</button></li>
+            <li><button class="dropdown-item danger" @click="logout"><i class="bi bi-box-arrow-right"></i>{{ t('nav.signOut') }}</button></li>
           </ul>
         </div>
-        <router-link v-else to="/login" class="btn btn-light rounded-pill px-3 small">
-          <i class="bi bi-person me-1"></i><span class="d-none d-md-inline">{{ t('nav.signIn') }}</span>
+        <router-link v-else to="/login" class="nav-pill">
+          <i class="bi bi-person"></i><span class="d-none d-md-inline">{{ t('nav.signIn') }}</span>
         </router-link>
 
-        <router-link to="/account/wishlist" class="btn btn-light rounded-circle position-relative" :aria-label="t('nav.wishlist')">
+        <!-- Wishlist & cart -->
+        <router-link to="/account/wishlist" class="nav-icon" :aria-label="t('nav.wishlist')">
           <i class="bi bi-heart"></i>
-          <span v-if="wishlist.count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-dark">{{ wishlist.count }}</span>
+          <span v-if="wishlist.count" class="nav-badge">{{ wishlist.count > 99 ? '99+' : wishlist.count }}</span>
         </router-link>
-        <router-link to="/cart" class="btn btn-light rounded-circle position-relative" :aria-label="t('nav.cart')">
+        <router-link to="/cart" class="nav-icon" :aria-label="t('nav.cart')">
           <i class="bi bi-bag"></i>
-          <span v-if="cart.itemCount" class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background: var(--furnova-secondary)">{{ cart.itemCount }}</span>
+          <span v-if="cart.itemCount" class="nav-badge accent">{{ cart.itemCount > 99 ? '99+' : cart.itemCount }}</span>
         </router-link>
       </div>
     </nav>
@@ -154,6 +165,204 @@ async function logout() {
 </template>
 
 <style scoped lang="scss">
+/* Pill buttons: currency, language, account */
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 40px;
+  padding: 0 0.95rem;
+  border: 1px solid var(--furnova-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--furnova-primary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+
+  i { color: var(--furnova-secondary-dark); transition: color 0.2s; }
+
+  &:hover {
+    background: var(--furnova-sand);
+    border-color: var(--furnova-secondary);
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(184, 155, 122, 0.3);
+  }
+  /* Open dropdown */
+  &.show {
+    background: var(--furnova-primary);
+    border-color: var(--furnova-primary);
+    color: #fff;
+    i { color: #e3cfb2; }
+  }
+  &.dropdown-toggle::after {
+    margin-inline-start: 0.1rem;
+    transition: transform 0.2s;
+  }
+  &.dropdown-toggle.show::after { transform: rotate(180deg); }
+}
+
+/* Circular icon buttons: wishlist, cart */
+.nav-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--furnova-border);
+  background: #fff;
+  color: var(--furnova-primary);
+  font-size: 1.05rem;
+  text-decoration: none;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+
+  &:hover {
+    background: var(--furnova-sand);
+    border-color: var(--furnova-secondary);
+    color: var(--furnova-secondary-dark);
+    transform: translateY(-1px);
+  }
+  &.router-link-active {
+    background: var(--furnova-primary);
+    border-color: var(--furnova-primary);
+    color: #fff;
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(184, 155, 122, 0.3);
+  }
+}
+
+/* Count badge pinned to the icon's top corner (flips automatically in RTL) */
+.nav-badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: var(--furnova-primary);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+
+  &.accent { background: var(--furnova-secondary); }
+}
+
+/* Dropdown menus */
+.nav-menu {
+  min-width: 230px;
+  padding: 0.4rem;
+  margin-top: 0.4rem !important;
+  border: 1px solid var(--furnova-border);
+  border-radius: 0.85rem;
+  box-shadow: 0 16px 36px rgba(37, 37, 37, 0.12);
+  animation: menu-in 0.16s ease-out;
+
+  .nav-menu-header {
+    display: flex;
+    flex-direction: column;
+    padding: 0.45rem 0.75rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--furnova-muted);
+
+    small {
+      font-size: 0.75rem;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.55rem;
+    font-size: 0.88rem;
+    color: var(--furnova-primary);
+    transition: background-color 0.15s, color 0.15s;
+
+    > i {
+      width: 1rem;
+      color: var(--furnova-secondary-dark);
+      transition: color 0.15s;
+    }
+
+    &:hover,
+    &:focus {
+      background: var(--furnova-sand);
+      color: var(--furnova-primary);
+      > i { color: var(--furnova-primary); }
+    }
+    &:active,
+    &.router-link-exact-active {
+      background: #e9dfd1;
+      color: var(--furnova-primary);
+    }
+
+    &.selected {
+      background: rgba(184, 155, 122, 0.16);
+      font-weight: 600;
+    }
+
+    &.danger {
+      color: #b5453a;
+      > i { color: #b5453a; }
+      &:hover, &:focus { background: #fbecea; color: #9c3329; }
+    }
+  }
+
+  .nav-menu-code {
+    min-width: 2.6rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.35rem;
+    background: var(--furnova-sand);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+  .selected .nav-menu-code {
+    background: var(--furnova-secondary);
+    color: #fff;
+  }
+
+  .nav-menu-check { visibility: hidden; color: var(--furnova-secondary-dark); }
+  .selected .nav-menu-check { visibility: visible; }
+
+  .dropdown-divider {
+    margin: 0.35rem 0.25rem;
+    border-color: var(--furnova-border);
+  }
+}
+
+/* Uses the standalone `translate` property so it doesn't fight Popper's inline `transform`. */
+@keyframes menu-in {
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media (max-width: 575px) {
+  .nav-pill { padding: 0 0.7rem; }
+}
+
 .nav-cat {
   color: #444;
   text-decoration: none;
