@@ -384,6 +384,7 @@ export default {
     newArrival: 'وصل حديثًا',
     imagesHint: 'الصور (الأولى هي الصورة الرئيسية)',
     imageUrlPlaceholder: '…أو الصق رابط صورة',
+    imagesUploaded: 'تم رفع {count} صورة.',
     addUrl: 'إضافة رابط',
     saveProduct: 'حفظ المنتج',
     newCategory: 'قسم جديد',

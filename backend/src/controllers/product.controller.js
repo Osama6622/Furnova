@@ -2,6 +2,7 @@ import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { slugify } from '../utils/slugify.js';
+import { saveImage } from '../services/storage.js';
 
 function formatProduct(p) {
   return {
@@ -292,7 +293,10 @@ export const uploadImages = asyncHandler(async (req, res) => {
     throw new AppError('Please select at least one image to upload.', 400);
   }
 
-  const urls = req.files.map((file) => `/uploads/${file.filename}`);
+  const urls = [];
+  for (const file of req.files) {
+    urls.push(await saveImage(file));
+  }
   res.status(201).json({
     success: true,
     message: 'Images uploaded successfully.',

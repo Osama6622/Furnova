@@ -31,6 +31,8 @@ async function submit() {
   }
 }
 
+const showDemo = import.meta.env.VITE_SHOW_DEMO_LOGIN !== 'false';
+
 function fillDemo(kind) {
   form.email = kind === 'admin' ? 'admin@furnova.com' : 'customer@furnova.com';
   form.password = kind === 'admin' ? 'Admin@123456' : 'Customer@123456';
@@ -50,7 +52,7 @@ function fillDemo(kind) {
         <button class="btn btn-furnova w-100 btn-lg" :disabled="auth.loading">{{ auth.loading ? t('auth.signingIn') : t('auth.signInBtn') }}</button>
       </form>
       <p class="text-center small mt-3 mb-0">{{ t('auth.newHere') }} <router-link to="/register">{{ t('auth.createAccount') }}</router-link></p>
-      <div class="mt-4 p-3 rounded-3 bg-sand small">
+      <div v-if="showDemo" class="mt-4 p-3 rounded-3 bg-sand small">
         <strong>{{ t('auth.demoTitle') }}</strong>
         <div class="d-flex gap-2 mt-2">
           <button type="button" class="btn btn-sm btn-furnova-outline" @click="fillDemo('customer')">{{ t('auth.useCustomer') }}</button>

@@ -8,6 +8,7 @@ Furnova is a complete, working furniture & home-decor store: a **Vue 3** storefr
 - Payments are **simulated** (Cash on Delivery + a mock gateway). Nothing real is charged; see *Payments* below.
 
 > New here? Read **[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)** for a file-by-file tour and "how do I change X?" recipes.
+> Deploying? See **[DEPLOYMENT.md](DEPLOYMENT.md)** for step-by-step Vercel + Neon + Vercel Blob instructions.
 
 ## Tech stack
 

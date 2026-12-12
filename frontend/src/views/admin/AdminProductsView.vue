@@ -107,15 +107,18 @@ async function remove(p) {
 }
 
 async function onFiles(e) {
-  const files = e.target.files;
+  const files = [...e.target.files];
   if (!files.length) return;
-  const fd = new FormData();
-  [...files].forEach((f) => fd.append('images', f));
   uploading.value = true;
   try {
-    const { data } = await api.post('/products/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-    data.data.urls.forEach((url) => form.images.push({ url }));
-    toast.success(data.message);
+    // One file per request keeps each body under hosting limits (Vercel: 4.5 MB).
+    for (const f of files) {
+      const fd = new FormData();
+      fd.append('images', f);
+      const { data } = await api.post('/products/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      data.data.urls.forEach((url) => form.images.push({ url }));
+    }
+    toast.success(t('admin.imagesUploaded', { count: files.length }));
   } catch (err) {
     toast.error(err.friendlyMessage);
   } finally {

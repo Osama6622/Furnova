@@ -384,6 +384,7 @@ export default {
     newArrival: 'New arrival',
     imagesHint: 'Images (first image is primary)',
     imageUrlPlaceholder: '…or paste an image URL',
+    imagesUploaded: 'Uploaded {count} image(s).',
     addUrl: 'Add URL',
     saveProduct: 'Save product',
     newCategory: 'New category',

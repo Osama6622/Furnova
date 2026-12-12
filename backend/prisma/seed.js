@@ -1313,8 +1313,15 @@ async function main() {
   console.log(`Seeded ${Object.keys(brandMap).length} brands.`);
 
   // 3. Seed Users (Admin + Demo Customer + 10 Customers)
-  const adminHash = await bcrypt.hash('Admin@123456', 10);
-  const customerHash = await bcrypt.hash('Customer@123456', 10);
+  // Demo passwords by default. For a public deployment set SEED_ADMIN_PASSWORD /
+  // SEED_CUSTOMER_PASSWORD before seeding (and VITE_SHOW_DEMO_LOGIN=false on the frontend).
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin@123456';
+  const customerPassword = process.env.SEED_CUSTOMER_PASSWORD || 'Customer@123456';
+  if (process.env.NODE_ENV === 'production' && !process.env.SEED_ADMIN_PASSWORD) {
+    console.warn('WARNING: seeding production with the public demo admin password (Admin@123456).');
+  }
+  const adminHash = await bcrypt.hash(adminPassword, 10);
+  const customerHash = await bcrypt.hash(customerPassword, 10);
 
   await prisma.user.upsert({
     where: { email: 'admin@furnova.com' },
