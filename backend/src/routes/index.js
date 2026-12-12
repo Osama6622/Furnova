@@ -10,6 +10,7 @@ import orderRoutes from './order.routes.js';
 import couponRoutes from './coupon.routes.js';
 import adminRoutes from './admin.routes.js';
 import newsletterRoutes from './newsletter.routes.js';
+import currencyRoutes from './currency.routes.js';
 
 const router = Router();
 
@@ -32,5 +33,6 @@ router.use('/orders', orderRoutes);
 router.use('/coupons', couponRoutes);
 router.use('/admin', adminRoutes);
 router.use('/newsletter', newsletterRoutes);
+router.use('/currencies', currencyRoutes);
 
 export default router;

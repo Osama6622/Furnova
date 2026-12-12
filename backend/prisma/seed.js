@@ -1452,6 +1452,21 @@ async function main() {
   }
   console.log(`Seeded ${reviewCountTotal} product reviews.`);
 
+  // 5b. Seed Currencies (USD is the base; rates are editable in Admin → Currencies)
+  const currenciesData = [
+    { code: 'USD', name: 'US Dollar', nameAr: 'دولار أمريكي', symbol: '$', rate: 1, isBase: true, sortOrder: 1 },
+    { code: 'EGP', name: 'Egyptian Pound', nameAr: 'جنيه مصري', symbol: 'E£', rate: 50, isBase: false, sortOrder: 2 },
+    { code: 'SAR', name: 'Saudi Riyal', nameAr: 'ريال سعودي', symbol: 'SAR', rate: 3.75, isBase: false, sortOrder: 3 },
+  ];
+  for (const c of currenciesData) {
+    await prisma.currency.upsert({
+      where: { code: c.code },
+      update: { name: c.name, nameAr: c.nameAr, symbol: c.symbol, isBase: c.isBase, sortOrder: c.sortOrder },
+      create: c,
+    });
+  }
+  console.log(`Seeded ${currenciesData.length} currencies.`);
+
   // 6. Seed Coupons
   for (const coupon of couponsData) {
     await prisma.coupon.upsert({

@@ -28,6 +28,7 @@ export const createOrderSchema = z.object({
   paymentMethod: z.enum(['COD', 'MOCK_CARD']),
   couponCode: z.string().trim().max(40).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
+  currency: z.string().trim().length(3).toUpperCase().optional(),
   cardDetails: z
     .object({
       cardholderName: z.string().trim().min(2).optional(),

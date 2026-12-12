@@ -29,7 +29,7 @@ export function calculateShippingCost(subtotal, shippingMethod = 'STANDARD') {
   return rate.price;
 }
 
-export function evaluateCoupon(coupon, subtotal) {
+export function evaluateCoupon(coupon, subtotal, formatMoney = (v) => `$${Number(v).toFixed(2)}`) {
   if (!coupon) {
     throw new AppError('Invalid coupon code.', 404);
   }
@@ -44,7 +44,7 @@ export function evaluateCoupon(coupon, subtotal) {
   }
   if (coupon.minOrderAmount !== null && subtotal < Number(coupon.minOrderAmount)) {
     throw new AppError(
-      `Minimum order amount of $${Number(coupon.minOrderAmount).toFixed(2)} required for this coupon.`,
+      `Minimum order amount of ${formatMoney(coupon.minOrderAmount)} required for this coupon.`,
       400
     );
   }

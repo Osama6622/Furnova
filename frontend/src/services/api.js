@@ -17,6 +17,9 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const lang = localStorage.getItem('furnova_lang') || 'en';
+    config.headers['Accept-Language'] = lang;
+    config.headers['X-Currency'] = localStorage.getItem('furnova_currency') || 'USD';
     return config;
   },
   (error) => Promise.reject(error)

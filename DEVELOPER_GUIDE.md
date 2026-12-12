@@ -162,7 +162,44 @@ Brand colours live in `_variables.scss` (`$furnova-primary #252525`, `$furnova-s
 
 ---
 
-## 7. Testing
+## 7. Arabic & RTL support (`i18n`)
+
+Furnova supports **English (LTR)** and **Arabic (RTL)** across the storefront, admin dashboard, and backend API:
+
+- **UI translations:** [frontend/src/i18n/en.js](frontend/src/i18n/en.js) and [frontend/src/i18n/ar.js](frontend/src/i18n/ar.js), wired through [frontend/src/i18n/index.js](frontend/src/i18n/index.js). Switching language sets `document.documentElement.dir` (`rtl` / `ltr`), `lang`, and saves to `localStorage.furnova_lang`.
+- **Automatic RTL CSS:** `postcss-rtlcss` in `frontend/vite.config.js` generates `[dir="rtl"]` variants for Bootstrap 5 and custom SCSS automatically. Arabic uses **Cairo** (body) and **Noto Kufi Arabic** (headings) defined in `frontend/src/assets/styles/main.scss`.
+- **Database content:** `Category` has `nameAr` / `descriptionAr`, and `Product` has `nameAr` / `shortDescAr` / `descriptionAr` (seeded from [backend/prisma/translations.ar.js](backend/prisma/translations.ar.js) and editable in the Admin Products & Categories modals). In Vue templates, `localized(item, 'name')` automatically picks the Arabic field when Arabic is active and falls back to English.
+- **Backend messages & search:** `frontend/src/services/api.js` sends `Accept-Language: ar` on every request. [backend/src/middleware/lang.js](backend/src/middleware/lang.js) translates API error/success messages, and `/api/products?search=...` searches both English and Arabic fields.
+
+---
+
+## 7b. Multi-currency (USD, EGP, SAR)
+
+**Rule of thumb: everything is stored and calculated in USD (the base currency); other currencies are a display/charging layer on top.**
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `Currency` table | `backend/prisma/schema.prisma` | `code`, names (EN/AR), `symbol`, `rate` (units per 1 USD), `isBase`, `isActive`. Seeded with USD 1, EGP 50, SAR 3.75 in `seed.js`. |
+| Currency API | `backend/src/routes/currency.routes.js` | `GET /api/currencies` (public), `PUT /api/currencies/:code` (admin; base currency is locked at rate 1 and cannot be disabled). |
+| Server helpers | `backend/src/utils/currency.js` | `resolveCurrency(code)` (unknown/disabled → USD), `convertFromBase`, `formatInCurrency`. |
+| Order snapshot | `order.controller.js` | Checkout sends `currency`; the server looks up the **rate from the DB** (never trusts the client) and saves `Order.currency` + `Order.exchangeRate`. Amounts stay in USD; `Payment.metadata` stores `chargedCurrency` / `chargedAmount`. Changing a rate later never changes old orders. |
+| Coupon messages | `coupon.controller.js` | "Minimum order of …" is shown in the shopper's currency (via the `X-Currency` header). |
+| Frontend store | `frontend/src/stores/currencyStore.js` | Selected currency (saved in `localStorage.furnova_currency`), rates, `convert()` / `toBase()`. Loaded in `main.js` before the app mounts. |
+| Formatting | `frontend/src/utils/formatters.js` | `formatPrice(usd)` → converts to the selected currency. `formatOrderPrice(usd, order)` → uses the order's saved currency and rate. `formatBase(usd)` → always USD (admin catalogue, coupons, revenue). |
+| Switcher | `SiteNavbar.vue` | Currency dropdown next to the language toggle. |
+| Admin | `views/admin/AdminCurrenciesView.vue` (`/admin/currencies`) | Edit rates and enable/disable currencies. |
+
+Notes:
+- **Price filter** on `/products`: the URL and API use USD; the inputs show the selected currency and convert on apply.
+- **Thresholds** (free shipping over \$1,000, promo over \$750) are USD rules shown converted (e.g. "EGP 50,000.00").
+- **Admin prices are entered in USD.** Admin order lists show what the customer paid (e.g. SAR) with the USD equivalent underneath; dashboard revenue is in USD.
+- **Add a currency** (e.g. AED): insert a row in `currenciesData` in `seed.js` (or the DB) with its rate, then `npm run seed`. Nothing else in the code needs to change.
+- **Live rates:** rates are manual by design. To automate, schedule a job that fetches rates from a provider and calls `prisma.currency.update`.
+- **Real payments:** pass `chargedAmount` + `chargedCurrency` from the order's payment metadata to the payment provider.
+
+---
+
+## 8. Testing
 
 - **Backend** (`backend/tests/api.test.js`, Vitest + Supertest, real DB): auth, product list/filter/sort/search/detail, admin authorization, coupons, cart add/update/remove/merge, order creation (server-side totals, stock decrement, cart clearing, cancel restores stock, oversell protection), pricing utilities. Run `npm test` in `backend/`.
 - **Frontend** (`frontend/tests/`, Vitest + Vue Test Utils): cart store (guest cart, stock cap, totals, coupon, merge after login), auth/wishlist/products stores, `ProductCard`, `StarRating`, `OrderStatusBadge`, formatters. Run `npm test` in `frontend/`.
@@ -170,7 +207,7 @@ Brand colours live in `_variables.scss` (`$furnova-primary #252525`, `$furnova-s
 
 ---
 
-## 8. Security checklist before deploying
+## 9. Security checklist before deploying
 
 1. Set a long random `JWT_SECRET`; set `NODE_ENV=production` (hides reset tokens, enables secure cookies).
 2. Delete/replace the demo admin and customer accounts and the `Demo credentials` login helper buttons in `LoginView.vue`.

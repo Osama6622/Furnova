@@ -111,7 +111,7 @@ export const listProducts = asyncHandler(async (req, res) => {
       skip,
       take: limitNum,
       include: {
-        category: { select: { id: true, name: true, slug: true } },
+        category: { select: { id: true, name: true, nameAr: true, slug: true } },
         brand: { select: { id: true, name: true, slug: true } },
         images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] },
       },
@@ -246,7 +246,7 @@ export const updateProduct = asyncHandler(async (req, res) => {
       where: { id },
       data: fields,
       include: {
-        category: { select: { id: true, name: true, slug: true } },
+        category: { select: { id: true, name: true, nameAr: true, slug: true } },
         brand: { select: { id: true, name: true, slug: true } },
         images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }] },
       },

@@ -1,5 +1,8 @@
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t, te } = useI18n();
 
 const props = defineProps({
   status: { type: String, required: true },
@@ -19,10 +22,12 @@ const badgeClass = computed(() => {
   };
   return map[props.status] || 'bg-light text-dark';
 });
+
+const label = computed(() => (te(`status.${props.status}`) ? t(`status.${props.status}`) : props.status));
 </script>
 
 <template>
   <span class="badge border rounded-pill fw-medium px-2 py-1" :class="badgeClass">
-    {{ status }}
+    {{ label }}
   </span>
 </template>

@@ -1,16 +1,20 @@
 <script setup>
-const links = [
-  { to: '/account', label: 'Profile', icon: 'bi-person', exact: true },
-  { to: '/account/addresses', label: 'Addresses', icon: 'bi-geo-alt' },
-  { to: '/account/orders', label: 'My Orders', icon: 'bi-box-seam' },
-  { to: '/account/wishlist', label: 'Wishlist', icon: 'bi-heart' },
-  { to: '/account/password', label: 'Password', icon: 'bi-shield-lock' },
-];
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
+const links = computed(() => [
+  { to: '/account', label: t('account.profile'), icon: 'bi-person', exact: true },
+  { to: '/account/addresses', label: t('account.addresses'), icon: 'bi-geo-alt' },
+  { to: '/account/orders', label: t('account.orders'), icon: 'bi-box-seam' },
+  { to: '/account/wishlist', label: t('account.wishlist'), icon: 'bi-heart' },
+  { to: '/account/password', label: t('account.password'), icon: 'bi-shield-lock' },
+]);
 </script>
 
 <template>
   <div class="container py-4">
-    <h1 class="mb-4">My Account</h1>
+    <h1 class="mb-4">{{ t('account.title') }}</h1>
     <div class="row g-4">
       <aside class="col-lg-3">
         <div class="furnova-card p-2 d-flex flex-lg-column flex-wrap gap-1">

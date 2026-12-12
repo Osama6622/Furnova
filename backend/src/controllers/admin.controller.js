@@ -40,7 +40,7 @@ export const getDashboardStats = asyncHandler(async (_req, res) => {
       take: 6,
       orderBy: { soldCount: 'desc' },
       include: {
-        category: { select: { name: true } },
+        category: { select: { name: true, nameAr: true } },
         images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 },
       },
     }),
@@ -69,12 +69,14 @@ export const getDashboardStats = asyncHandler(async (_req, res) => {
       bestSellingProducts: bestSellingProducts.map((p) => ({
         id: p.id,
         name: p.name,
+        nameAr: p.nameAr,
         slug: p.slug,
         price: Number(p.price),
         discountPrice: p.discountPrice !== null ? Number(p.discountPrice) : null,
         stock: p.stock,
         soldCount: p.soldCount,
         category: p.category.name,
+        categoryAr: p.category.nameAr,
         image: p.images[0]?.url || null,
       })),
     },
@@ -198,7 +200,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
       for (const item of existing.items) {
         await tx.product.update({
           where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
+          data: { stock: { increment: item.quantity }, soldCount: { decrement: item.quantity } },
         });
       }
     }

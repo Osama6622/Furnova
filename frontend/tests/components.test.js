@@ -8,19 +8,21 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn(), currentRoute: 
 import ProductCard from '@/components/common/ProductCard.vue';
 import StarRating from '@/components/common/StarRating.vue';
 import OrderStatusBadge from '@/components/common/OrderStatusBadge.vue';
+import i18n, { setLocale, localized } from '@/i18n';
 import { useCartStore } from '@/stores/cartStore';
 import { formatPrice, discountPercent } from '@/utils/formatters';
 
 const product = {
-  id: 'p1', slug: 'oak-chair', name: 'Oak Chair', price: 500, discountPrice: 400, stock: 3, avgRating: 4.5,
-  reviewCount: 10, brand: { name: 'Nordhaus' }, category: { name: 'Chairs' }, images: [{ url: 'https://example.com/a.jpg' }],
+  id: 'p1', slug: 'oak-chair', name: 'Oak Chair', nameAr: 'كرسي من البلوط', price: 500, discountPrice: 400, stock: 3, avgRating: 4.5,
+  reviewCount: 10, brand: { name: 'Nordhaus' }, category: { name: 'Chairs', nameAr: 'الكراسي' }, images: [{ url: 'https://example.com/a.jpg' }],
 };
 
 const mountCard = (p = product) =>
-  mount(ProductCard, { props: { product: p }, global: { stubs: { RouterLink: RouterLinkStub } } });
+  mount(ProductCard, { props: { product: p }, global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } } });
 
 beforeEach(() => {
   localStorage.clear();
+  setLocale('en');
   setActivePinia(createPinia());
 });
 
@@ -56,7 +58,18 @@ describe('small components & helpers', () => {
   });
 
   it('OrderStatusBadge shows the status', () => {
-    expect(mount(OrderStatusBadge, { props: { status: 'SHIPPED' } }).text()).toBe('SHIPPED');
+    expect(mount(OrderStatusBadge, { props: { status: 'SHIPPED' }, global: { plugins: [i18n] } }).text()).toBe('Shipped');
+    setLocale('ar');
+    expect(mount(OrderStatusBadge, { props: { status: 'SHIPPED' }, global: { plugins: [i18n] } }).text()).toBe('تم الشحن');
+  });
+
+  it('switches to Arabic and sets RTL direction', () => {
+    setLocale('ar');
+    expect(document.documentElement.dir).toBe('rtl');
+    expect(document.documentElement.lang).toBe('ar');
+    expect(localized(product, 'name')).toBe('كرسي من البلوط');
+    const w = mountCard();
+    expect(w.text()).toContain('كرسي من البلوط');
   });
 
   it('formatters', () => {

@@ -2,6 +2,7 @@ import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { evaluateCoupon } from '../utils/pricing.js';
+import { resolveCurrency, formatInCurrency } from '../utils/currency.js';
 
 function formatCoupon(c) {
   return {
@@ -18,7 +19,8 @@ export const validateCoupon = asyncHandler(async (req, res) => {
     where: { code: code.trim().toUpperCase() },
   });
 
-  const discountAmount = evaluateCoupon(coupon, Number(subtotal));
+  const currency = await resolveCurrency(req.headers['x-currency']);
+  const discountAmount = evaluateCoupon(coupon, Number(subtotal), (v) => formatInCurrency(v, currency));
 
   res.json({
     success: true,

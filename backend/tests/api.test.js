@@ -78,9 +78,23 @@ describe('Products API', () => {
     expect(res.body.data.products.every((p) => p.category.slug === 'lighting')).toBe(true);
   });
 
-  it('searches by text', async () => {
+  it('searches by text (English and Arabic)', async () => {
     const res = await request(app).get('/api/products?search=walnut');
     expect(res.body.data.products.length).toBeGreaterThan(0);
+
+    const ar = await request(app).get(`/api/products?search=${encodeURIComponent('كنبة')}`);
+    expect(ar.status).toBe(200);
+    expect(ar.body.data.products.length).toBeGreaterThan(0);
+    expect(ar.body.data.products[0].nameAr).toBeTruthy();
+  });
+
+  it('translates error messages when Accept-Language: ar is sent', async () => {
+    const res = await request(app)
+      .post('/api/coupons/validate')
+      .set('Accept-Language', 'ar')
+      .send({ code: 'EXPIRED10', subtotal: 500 });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('انتهت صلاحية هذه القسيمة.');
   });
 
   it('returns product details with related items and 404s unknown', async () => {
@@ -117,6 +131,33 @@ describe('Coupons', () => {
     expect((await request(app).post('/api/coupons/validate').send({ code: 'EXPIRED10', subtotal: 500 })).status).toBe(400);
     expect((await request(app).post('/api/coupons/validate').send({ code: 'NOPE', subtotal: 500 })).status).toBe(404);
     expect((await request(app).post('/api/coupons/validate').send({ code: 'SAVE50', subtotal: 100 })).status).toBe(400);
+  });
+});
+
+describe('Currencies', () => {
+  it('lists active currencies publicly', async () => {
+    const res = await request(app).get('/api/currencies');
+    expect(res.status).toBe(200);
+    const codes = res.body.data.currencies.map((c) => c.code);
+    expect(codes).toEqual(expect.arrayContaining(['USD', 'EGP', 'SAR']));
+    expect(res.body.data.currencies.find((c) => c.code === 'SAR').rate).toBe(3.75);
+  });
+
+  it('only lets admins change rates, and protects the base currency', async () => {
+    expect((await request(app).put('/api/currencies/EGP').set(auth(token)).send({ rate: 1 })).status).toBe(403);
+    expect((await request(app).put('/api/currencies/USD').set(auth(admin)).send({ rate: 2 })).status).toBe(400);
+    expect((await request(app).put('/api/currencies/USD').set(auth(admin)).send({ isActive: false })).status).toBe(400);
+    expect((await request(app).put('/api/currencies/EGP').set(auth(admin)).send({ rate: -5 })).status).toBe(400);
+    const ok = await request(app).put('/api/currencies/EGP').set(auth(admin)).send({ rate: 50 });
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.currency.rate).toBe(50);
+  });
+
+  it('formats coupon minimums in the shopper currency', async () => {
+    const res = await request(app).post('/api/coupons/validate').set('X-Currency', 'EGP').send({ code: 'SAVE50', subtotal: 100 });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toContain('EGP');
+    expect(res.body.message).toContain('20,000.00'); // $400 × 50
   });
 });
 
@@ -197,6 +238,29 @@ describe('Cart and orders', () => {
     expect(cancel.status).toBe(200);
     const restored = await prisma.product.findUnique({ where: { id: product.id } });
     expect(restored.stock).toBe(before.stock);
+  });
+
+  it('saves the currency and server-side exchange rate on the order', async () => {
+    await request(app).post('/api/cart/items').set(auth(token)).send({ productId: product.id, quantity: 1 });
+    const res = await request(app).post('/api/orders').set(auth(token)).send({ ...shipping, paymentMethod: 'COD', currency: 'SAR' });
+    expect(res.status).toBe(201);
+    const order = res.body.data.order;
+    expect(order.currency).toBe('SAR');
+    expect(order.exchangeRate).toBe(3.75);
+    // Amounts stay in the base currency (USD); the rate is a snapshot for display/charging.
+    expect(order.subtotal).toBeCloseTo(Number(product.price), 2);
+    expect(order.payment.metadata.chargedCurrency).toBe('SAR');
+    expect(order.payment.metadata.chargedAmount).toBeCloseTo(order.totalAmount * 3.75, 2);
+    await request(app).put(`/api/orders/${order.id}/cancel`).set(auth(token));
+  });
+
+  it('falls back to USD for an unknown currency code', async () => {
+    await request(app).post('/api/cart/items').set(auth(token)).send({ productId: product.id, quantity: 1 });
+    const res = await request(app).post('/api/orders').set(auth(token)).send({ ...shipping, paymentMethod: 'COD', currency: 'XYZ' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.order.currency).toBe('USD');
+    expect(res.body.data.order.exchangeRate).toBe(1);
+    await request(app).put(`/api/orders/${res.body.data.order.id}/cancel`).set(auth(token));
   });
 
   it('prevents ordering more than available stock', async () => {

@@ -48,6 +48,7 @@ const routes = [
       { path: 'orders', name: 'admin-orders', component: () => import('@/views/admin/AdminOrdersView.vue') },
       { path: 'customers', name: 'admin-customers', component: () => import('@/views/admin/AdminCustomersView.vue') },
       { path: 'coupons', name: 'admin-coupons', component: () => import('@/views/admin/AdminCouponsView.vue') },
+      { path: 'currencies', name: 'admin-currencies', component: () => import('@/views/admin/AdminCurrenciesView.vue') },
     ],
   },
 ];

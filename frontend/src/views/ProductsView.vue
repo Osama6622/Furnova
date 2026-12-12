@@ -1,16 +1,25 @@
 <script setup>
 import { reactive, ref, watch, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { localized } from '@/i18n';
 import { useProductsStore } from '@/stores/productsStore';
 import { useCategoriesStore } from '@/stores/categoriesStore';
+import { useCurrencyStore } from '@/stores/currencyStore';
 import ProductCard from '@/components/common/ProductCard.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 
+const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const productsStore = useProductsStore();
 const categoriesStore = useCategoriesStore();
+const currency = useCurrencyStore();
+
+// Price filters: the URL/API use USD (base); the inputs show the shopper's currency.
+const toDisplay = (usd) => (usd === undefined || usd === '' ? '' : String(Math.round(currency.convert(usd))));
+const toUsd = (val) => (val === '' || val === null ? '' : String(currency.toBase(val)));
 
 const viewMode = ref('grid');
 const filtersOpen = ref(false);
@@ -31,8 +40,8 @@ function syncFromRoute() {
   filters.search = q.search || '';
   filters.category = q.category || '';
   filters.brand = q.brand || '';
-  filters.minPrice = q.minPrice || '';
-  filters.maxPrice = q.maxPrice || '';
+  filters.minPrice = toDisplay(q.minPrice);
+  filters.maxPrice = toDisplay(q.maxPrice);
   filters.minRating = q.minRating || '';
   filters.inStock = q.inStock === 'true';
   filters.sort = q.sort || 'newest';
@@ -41,7 +50,13 @@ function syncFromRoute() {
 
 async function load() {
   try {
-    await productsStore.fetchProducts({ ...filters, inStock: filters.inStock ? 'true' : '', limit: 9 });
+    await productsStore.fetchProducts({
+      ...filters,
+      minPrice: toUsd(filters.minPrice),
+      maxPrice: toUsd(filters.maxPrice),
+      inStock: filters.inStock ? 'true' : '',
+      limit: 9,
+    });
   } catch {
     /* error displayed via store.error */
   }
@@ -50,7 +65,7 @@ async function load() {
 function applyFilters(resetPage = true) {
   if (resetPage) filters.page = 1;
   const query = {};
-  Object.entries(filters).forEach(([k, v]) => {
+  Object.entries({ ...filters, minPrice: toUsd(filters.minPrice), maxPrice: toUsd(filters.maxPrice) }).forEach(([k, v]) => {
     if (v !== '' && v !== false && v !== null && !(k === 'page' && v === 1) && !(k === 'sort' && v === 'newest')) {
       query[k] = String(v);
     }
@@ -68,10 +83,15 @@ function goToPage(p) {
 }
 
 const activeTitle = computed(() => {
-  if (filters.search) return `Results for “${filters.search}”`;
+  if (filters.search) return t('products.resultsFor', { query: filters.search });
   const cat = categoriesStore.categories.find((c) => c.slug === filters.category);
-  return cat ? cat.name : 'All Products';
+  return cat ? localized(cat, 'name') : t('products.allProducts');
 });
+
+watch(
+  () => currency.code,
+  () => syncFromRoute()
+);
 
 watch(
   () => route.query,
@@ -92,21 +112,21 @@ onMounted(async () => {
 <template>
   <div class="container py-4">
     <nav aria-label="breadcrumb" class="small mb-2">
-      <router-link to="/" class="text-muted-warm text-decoration-none">Home</router-link> / <span>Products</span>
+      <router-link to="/" class="text-muted-warm text-decoration-none">{{ t('products.home') }}</router-link> / <span>{{ t('products.products') }}</span>
     </nav>
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
       <div>
         <h1 class="mb-0">{{ activeTitle }}</h1>
-        <span class="text-muted-warm small">{{ productsStore.pagination.total }} products</span>
+        <span class="text-muted-warm small">{{ t('products.count', { count: productsStore.pagination.total }) }}</span>
       </div>
       <div class="d-flex gap-2 align-items-center">
-        <button class="btn btn-furnova-outline d-lg-none" @click="filtersOpen = !filtersOpen"><i class="bi bi-sliders me-1"></i>Filters</button>
+        <button class="btn btn-furnova-outline d-lg-none" @click="filtersOpen = !filtersOpen"><i class="bi bi-sliders me-1"></i>{{ t('products.filters') }}</button>
         <select v-model="filters.sort" class="form-select" style="width: auto" aria-label="Sort" @change="applyFilters()">
-          <option value="newest">Newest</option>
-          <option value="popularity">Most popular</option>
-          <option value="price_asc">Price: low to high</option>
-          <option value="price_desc">Price: high to low</option>
-          <option value="rating">Top rated</option>
+          <option value="newest">{{ t('products.sort.newest') }}</option>
+          <option value="popularity">{{ t('products.sort.popularity') }}</option>
+          <option value="price_asc">{{ t('products.sort.priceAsc') }}</option>
+          <option value="price_desc">{{ t('products.sort.priceDesc') }}</option>
+          <option value="rating">{{ t('products.sort.rating') }}</option>
         </select>
         <div class="btn-group">
           <button class="btn" :class="viewMode === 'grid' ? 'btn-dark' : 'btn-outline-secondary'" aria-label="Grid view" @click="viewMode = 'grid'"><i class="bi bi-grid"></i></button>
@@ -119,54 +139,54 @@ onMounted(async () => {
       <aside class="col-lg-3" :class="{ 'd-none d-lg-block': !filtersOpen }">
         <form class="furnova-card p-3" @submit.prevent="applyFilters()">
           <div class="mb-3">
-            <label class="form-label">Search</label>
-            <input v-model="filters.search" type="search" class="form-control" placeholder="Search products" />
+            <label class="form-label">{{ t('products.search') }}</label>
+            <input v-model="filters.search" type="search" class="form-control" :placeholder="t('products.searchPlaceholder')" />
           </div>
           <div class="mb-3">
-            <label class="form-label">Category</label>
+            <label class="form-label">{{ t('products.category') }}</label>
             <select v-model="filters.category" class="form-select">
-              <option value="">All categories</option>
-              <option v-for="c in categoriesStore.categories" :key="c.id" :value="c.slug">{{ c.name }} ({{ c.productCount }})</option>
+              <option value="">{{ t('products.allCategories') }}</option>
+              <option v-for="c in categoriesStore.categories" :key="c.id" :value="c.slug">{{ localized(c, 'name') }} ({{ c.productCount }})</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Brand</label>
+            <label class="form-label">{{ t('products.brand') }}</label>
             <select v-model="filters.brand" class="form-select">
-              <option value="">All brands</option>
+              <option value="">{{ t('products.allBrands') }}</option>
               <option v-for="b in categoriesStore.brands" :key="b.id" :value="b.slug">{{ b.name }}</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Price range ($)</label>
+            <label class="form-label">{{ t('products.priceRange', { currency: currency.current.code }) }}</label>
             <div class="d-flex gap-2">
-              <input v-model="filters.minPrice" type="number" min="0" class="form-control" placeholder="Min" />
-              <input v-model="filters.maxPrice" type="number" min="0" class="form-control" placeholder="Max" />
+              <input v-model="filters.minPrice" type="number" min="0" class="form-control" :placeholder="t('products.min')" />
+              <input v-model="filters.maxPrice" type="number" min="0" class="form-control" :placeholder="t('products.max')" />
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label">Minimum rating</label>
+            <label class="form-label">{{ t('products.minRating') }}</label>
             <select v-model="filters.minRating" class="form-select">
-              <option value="">Any rating</option>
-              <option value="4.5">4.5 &amp; up</option>
-              <option value="4">4 &amp; up</option>
-              <option value="3">3 &amp; up</option>
+              <option value="">{{ t('products.anyRating') }}</option>
+              <option value="4.5">{{ t('products.ratingUp', { n: '4.5' }) }}</option>
+              <option value="4">{{ t('products.ratingUp', { n: '4' }) }}</option>
+              <option value="3">{{ t('products.ratingUp', { n: '3' }) }}</option>
             </select>
           </div>
           <div class="form-check mb-3">
             <input id="instock" v-model="filters.inStock" type="checkbox" class="form-check-input" />
-            <label class="form-check-label small" for="instock">In stock only</label>
+            <label class="form-check-label small" for="instock">{{ t('products.inStockOnly') }}</label>
           </div>
-          <button class="btn btn-furnova w-100 mb-2" type="submit">Apply filters</button>
-          <button class="btn btn-link text-muted-warm w-100" type="button" @click="clearFilters">Clear all</button>
+          <button class="btn btn-furnova w-100 mb-2" type="submit">{{ t('products.applyFilters') }}</button>
+          <button class="btn btn-link text-muted-warm w-100" type="button" @click="clearFilters">{{ t('products.clearAll') }}</button>
         </form>
       </aside>
 
       <section class="col-lg-9">
-        <LoadingSpinner v-if="productsStore.loading" label="Loading products…" />
+        <LoadingSpinner v-if="productsStore.loading" :label="t('products.loading')" />
         <div v-else-if="productsStore.error" class="alert alert-danger">
-          {{ productsStore.error }} <button class="btn btn-sm btn-outline-danger ms-2" @click="load">Retry</button>
+          {{ productsStore.error }} <button class="btn btn-sm btn-outline-danger ms-2" @click="load">{{ t('home.retry') }}</button>
         </div>
-        <EmptyState v-else-if="productsStore.products.length === 0" icon="bi-search" title="No products found" description="Try adjusting or clearing your filters." />
+        <EmptyState v-else-if="productsStore.products.length === 0" icon="bi-search" :title="t('products.emptyTitle')" :description="t('products.emptyDesc')" />
         <template v-else>
           <div v-if="viewMode === 'grid'" class="row g-4">
             <div v-for="p in productsStore.products" :key="p.id" class="col-6 col-xl-4"><ProductCard :product="p" /></div>
@@ -178,13 +198,13 @@ onMounted(async () => {
           <nav v-if="productsStore.pagination.totalPages > 1" class="mt-5" aria-label="Pagination">
             <ul class="pagination justify-content-center">
               <li class="page-item" :class="{ disabled: filters.page <= 1 }">
-                <button class="page-link" @click="goToPage(filters.page - 1)">Previous</button>
+                <button class="page-link" @click="goToPage(filters.page - 1)">{{ t('products.previous') }}</button>
               </li>
               <li v-for="n in productsStore.pagination.totalPages" :key="n" class="page-item" :class="{ active: n === filters.page }">
                 <button class="page-link" @click="goToPage(n)">{{ n }}</button>
               </li>
               <li class="page-item" :class="{ disabled: filters.page >= productsStore.pagination.totalPages }">
-                <button class="page-link" @click="goToPage(filters.page + 1)">Next</button>
+                <button class="page-link" @click="goToPage(filters.page + 1)">{{ t('products.next') }}</button>
               </li>
             </ul>
           </nav>

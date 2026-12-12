@@ -25,7 +25,7 @@ async function serializeCart(userId) {
       product: {
         include: {
           images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1 },
-          category: { select: { id: true, name: true, slug: true } },
+          category: { select: { id: true, name: true, nameAr: true, slug: true } },
           brand: { select: { id: true, name: true } },
         },
       },
@@ -52,6 +52,7 @@ async function serializeCart(userId) {
       product: {
         id: item.product.id,
         name: item.product.name,
+        nameAr: item.product.nameAr,
         slug: item.product.slug,
         price: Number(item.product.price),
         discountPrice: item.product.discountPrice !== null ? Number(item.product.discountPrice) : null,

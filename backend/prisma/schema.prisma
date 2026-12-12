@@ -267,6 +267,8 @@ model Order {
   shippingCost       Decimal        @default(0) @db.Decimal(10, 2)
   taxAmount          Decimal        @default(0) @db.Decimal(10, 2)
   totalAmount        Decimal        @db.Decimal(10, 2)
+  currency           String         @default("USD")
+  exchangeRate       Decimal        @default(1) @db.Decimal(12, 6)
   couponId           String?
   couponCode         String?
   shippingName       String
@@ -344,6 +346,21 @@ model Review {
   @@unique([userId, productId])
   @@index([productId])
   @@index([rating])
+}
+
+// Supported display/checkout currencies. All prices are stored in the base currency (USD);
+// `rate` = how many units of this currency equal 1 USD.
+model Currency {
+  code      String   @id
+  name      String
+  nameAr    String?
+  symbol    String
+  rate      Decimal  @db.Decimal(12, 6)
+  decimals  Int      @default(2)
+  isBase    Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  updatedAt DateTime @updatedAt
 }
 
 model NewsletterSubscription {

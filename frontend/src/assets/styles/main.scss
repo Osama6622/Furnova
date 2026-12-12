@@ -149,3 +149,36 @@ h1, h2, h3, .font-serif {
     border-bottom-color: #f0ece4;
   }
 }
+
+// Arabic / RTL Typography & Refinements
+[dir='rtl'] {
+  body,
+  & {
+    font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-serif {
+    font-family: 'Noto Kufi Arabic', 'Cairo', sans-serif;
+    letter-spacing: 0;
+  }
+
+  .eyebrow {
+    font-family: 'Cairo', sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .table th {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .bi-arrow-right,
+  .bi-arrow-left {
+    display: inline-block;
+    transform: scaleX(-1);
+  }
+}

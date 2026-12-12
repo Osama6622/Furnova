@@ -1,20 +1,24 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { toggleLocale } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 
+const { t, locale } = useI18n();
 const auth = useAuthStore();
 const router = useRouter();
 const open = ref(false);
 
-const links = [
-  { to: '/admin', label: 'Dashboard', icon: 'bi-speedometer2', exact: true },
-  { to: '/admin/products', label: 'Products', icon: 'bi-box' },
-  { to: '/admin/categories', label: 'Categories', icon: 'bi-tags' },
-  { to: '/admin/orders', label: 'Orders', icon: 'bi-receipt' },
-  { to: '/admin/customers', label: 'Customers', icon: 'bi-people' },
-  { to: '/admin/coupons', label: 'Coupons', icon: 'bi-percent' },
-];
+const links = computed(() => [
+  { to: '/admin', label: t('admin.dashboard'), icon: 'bi-speedometer2', exact: true },
+  { to: '/admin/products', label: t('admin.products'), icon: 'bi-box' },
+  { to: '/admin/categories', label: t('admin.categories'), icon: 'bi-tags' },
+  { to: '/admin/orders', label: t('admin.orders'), icon: 'bi-receipt' },
+  { to: '/admin/customers', label: t('admin.customers'), icon: 'bi-people' },
+  { to: '/admin/coupons', label: t('admin.coupons'), icon: 'bi-percent' },
+  { to: '/admin/currencies', label: t('admin.currencies'), icon: 'bi-currency-exchange' },
+]);
 
 async function logout() {
   await auth.logout();
@@ -25,21 +29,26 @@ async function logout() {
 <template>
   <div class="d-flex min-vh-100">
     <aside class="admin-side bg-dark text-white p-3 d-flex flex-column" :class="{ open }">
-      <div class="font-serif fs-3 fw-bold mb-4 px-2">Furnova <small class="fs-6 opacity-50 font-sans">Admin</small></div>
+      <div class="font-serif fs-3 fw-bold mb-4 px-2">{{ t('brand.name') }} <small class="fs-6 opacity-50 font-sans">{{ t('admin.adminLabel') }}</small></div>
       <nav class="d-grid gap-1">
         <router-link v-for="l in links" :key="l.to" :to="l.to" class="side-link rounded-3 px-3 py-2 text-decoration-none" :exact-active-class="l.exact ? 'active' : ''" :active-class="l.exact ? '' : 'active'" @click="open = false">
           <i class="bi me-2" :class="l.icon"></i>{{ l.label }}
         </router-link>
       </nav>
       <div class="mt-auto pt-4 small">
-        <router-link to="/" class="side-link d-block px-3 py-2 text-decoration-none rounded-3"><i class="bi bi-shop me-2"></i>View storefront</router-link>
-        <button class="btn btn-link side-link text-start w-100 px-3 py-2 text-decoration-none" @click="logout"><i class="bi bi-box-arrow-left me-2"></i>Sign out</button>
+        <router-link to="/" class="side-link d-block px-3 py-2 text-decoration-none rounded-3"><i class="bi bi-shop me-2"></i>{{ t('admin.viewStorefront') }}</router-link>
+        <button class="btn btn-link side-link text-start w-100 px-3 py-2 text-decoration-none" @click="logout"><i class="bi bi-box-arrow-left me-2"></i>{{ t('nav.signOut') }}</button>
       </div>
     </aside>
     <div class="flex-grow-1" style="min-width: 0">
       <header class="bg-white border-bottom px-3 py-3 d-flex align-items-center gap-3">
         <button class="btn d-lg-none fs-4 p-0" aria-label="Toggle menu" @click="open = !open"><i class="bi bi-list"></i></button>
-        <div class="ms-auto small text-muted-warm"><i class="bi bi-person-circle me-1"></i>{{ auth.fullName }} (Admin)</div>
+        <div class="ms-auto d-flex align-items-center gap-3">
+          <button type="button" class="btn btn-light btn-sm rounded-pill px-3 border" @click="toggleLocale">
+            <i class="bi bi-translate me-1"></i>{{ locale === 'ar' ? 'EN' : 'العربية' }}
+          </button>
+          <span class="small text-muted-warm"><i class="bi bi-person-circle me-1"></i>{{ auth.fullName }} ({{ t('admin.adminLabel') }})</span>
+        </div>
       </header>
       <main class="p-3 p-md-4"><router-view /></main>
     </div>

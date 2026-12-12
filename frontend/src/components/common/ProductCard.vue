@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { localized } from '@/i18n';
 import StarRating from './StarRating.vue';
 import { useCartStore } from '@/stores/cartStore';
 import { useWishlistStore } from '@/stores/wishlistStore';
@@ -13,6 +15,7 @@ const props = defineProps({
   viewMode: { type: String, default: 'grid' },
 });
 
+const { t } = useI18n();
 const router = useRouter();
 const cartStore = useCartStore();
 const wishlistStore = useWishlistStore();
@@ -21,9 +24,10 @@ const toast = useToastStore();
 
 const adding = ref(false);
 
-const primaryImage = computed(() =>
-  resolveImageUrl(props.product.images?.[0]?.url || props.product.image)
-);
+const displayName = computed(() => localized(props.product, 'name'));
+const displayShort = computed(() => localized(props.product, 'shortDesc') || localized(props.product, 'description')?.slice(0, 140));
+const displayCategory = computed(() => localized(props.product.category, 'name'));
+const primaryImage = computed(() => resolveImageUrl(props.product.images?.[0]?.url || props.product.image));
 const pctOff = computed(() => discountPercent(props.product.price, props.product.discountPrice));
 const inWishlist = computed(() => wishlistStore.isInWishlist(props.product.id));
 
@@ -32,9 +36,9 @@ async function handleAddToCart() {
   adding.value = true;
   try {
     await cartStore.addItem(props.product, 1);
-    toast.success(`Added "${props.product.name}" to your cart.`);
+    toast.success(t('products.addedToast', { name: displayName.value }));
   } catch (err) {
-    toast.error(err.friendlyMessage || 'Could not add item to cart.');
+    toast.error(err.friendlyMessage);
   } finally {
     adding.value = false;
   }
@@ -42,15 +46,15 @@ async function handleAddToCart() {
 
 async function handleWishlist() {
   if (!authStore.isAuthenticated) {
-    toast.info('Please sign in to save items to your wishlist.');
+    toast.info(t('products.wishlistLoginToast'));
     router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } });
     return;
   }
   try {
     const added = await wishlistStore.toggleWishlist(props.product.id);
-    toast.success(added ? 'Saved to your wishlist.' : 'Removed from your wishlist.');
+    toast.success(added ? t('products.wishlistAdded') : t('products.wishlistRemoved'));
   } catch (err) {
-    toast.error(err.friendlyMessage || 'Could not update wishlist.');
+    toast.error(err.friendlyMessage);
   }
 }
 </script>
@@ -61,18 +65,16 @@ async function handleWishlist() {
     <div class="row g-3 align-items-center">
       <div class="col-md-4 col-lg-3">
         <router-link :to="`/products/${product.slug}`" class="d-block position-relative overflow-hidden rounded-3" style="aspect-ratio: 4/3">
-          <img :src="primaryImage" :alt="product.name" class="img-cover product-img" @error="onImageError" />
+          <img :src="primaryImage" :alt="displayName" class="img-cover product-img" @error="onImageError" />
           <span v-if="pctOff > 0" class="badge bg-dark position-absolute top-0 start-0 m-2">-{{ pctOff }}%</span>
         </router-link>
       </div>
       <div class="col-md-8 col-lg-9">
         <div class="d-flex justify-content-between align-items-start gap-2">
           <div>
-            <span class="eyebrow">{{ product.brand?.name || 'Furnova' }} · {{ product.category?.name }}</span>
+            <span class="eyebrow">{{ product.brand?.name || t('brand.name') }} · {{ displayCategory }}</span>
             <h5 class="font-serif fs-4 mt-1 mb-1">
-              <router-link :to="`/products/${product.slug}`" class="text-decoration-none text-dark">
-                {{ product.name }}
-              </router-link>
+              <router-link :to="`/products/${product.slug}`" class="text-decoration-none text-dark">{{ displayName }}</router-link>
             </h5>
           </div>
           <button
@@ -85,7 +87,7 @@ async function handleWishlist() {
           </button>
         </div>
         <StarRating :rating="product.avgRating" :count="product.reviewCount" class="mb-2" />
-        <p class="text-muted-warm small mb-3">{{ product.shortDesc || product.description?.slice(0, 140) }}</p>
+        <p class="text-muted-warm small mb-3">{{ displayShort }}</p>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
           <div class="d-flex align-items-baseline gap-2">
             <span class="fs-5 fw-semibold">{{ formatPrice(product.discountPrice || product.price) }}</span>
@@ -96,12 +98,12 @@ async function handleWishlist() {
               class="badge rounded-pill ms-2"
               :class="product.stock > 0 ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'"
             >
-              {{ product.stock > 0 ? `In Stock (${product.stock})` : 'Out of Stock' }}
+              {{ product.stock > 0 ? t('products.inStockCount', { count: product.stock }) : t('products.outOfStock') }}
             </span>
           </div>
           <div class="d-flex gap-2">
             <router-link :to="`/products/${product.slug}`" class="btn btn-furnova-outline btn-sm px-3">
-              View Details
+              {{ t('products.viewDetails') }}
             </router-link>
             <button
               class="btn btn-furnova btn-sm px-3"
@@ -109,7 +111,7 @@ async function handleWishlist() {
               @click="handleAddToCart"
             >
               <i class="bi bi-bag-plus me-1"></i>
-              {{ adding ? 'Adding...' : 'Add to Cart' }}
+              {{ adding ? t('products.adding') : t('products.addToCart') }}
             </button>
           </div>
         </div>
@@ -121,13 +123,13 @@ async function handleWishlist() {
   <div v-else class="furnova-card h-100 d-flex flex-column overflow-hidden product-card">
     <div class="position-relative overflow-hidden bg-sand" style="aspect-ratio: 4/3">
       <router-link :to="`/products/${product.slug}`" class="d-block w-100 h-100">
-        <img :src="primaryImage" :alt="product.name" class="img-cover product-img" @error="onImageError" />
+        <img :src="primaryImage" :alt="displayName" class="img-cover product-img" @error="onImageError" />
       </router-link>
 
       <div class="position-absolute top-0 start-0 m-2 d-flex flex-column gap-1">
         <span v-if="pctOff > 0" class="badge bg-dark rounded-pill px-2 py-1">-{{ pctOff }}%</span>
-        <span v-else-if="product.isNewArrival" class="badge bg-white text-dark border rounded-pill px-2 py-1">New</span>
-        <span v-if="product.stock <= 0" class="badge bg-danger rounded-pill px-2 py-1">Sold Out</span>
+        <span v-else-if="product.isNewArrival" class="badge bg-white text-dark border rounded-pill px-2 py-1">{{ t('products.newBadge') }}</span>
+        <span v-if="product.stock <= 0" class="badge bg-danger rounded-pill px-2 py-1">{{ t('products.soldOut') }}</span>
       </div>
 
       <button
@@ -142,18 +144,18 @@ async function handleWishlist() {
 
     <div class="p-3 d-flex flex-column flex-grow-1">
       <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="eyebrow" style="font-size: 0.66rem">{{ product.brand?.name || 'Furnova' }}</span>
+        <span class="eyebrow" style="font-size: 0.66rem">{{ product.brand?.name || t('brand.name') }}</span>
         <StarRating :rating="product.avgRating" :count="product.reviewCount" size="0.76rem" />
       </div>
 
       <h6 class="font-serif fs-5 mb-1">
-        <router-link :to="`/products/${product.slug}`" class="text-decoration-none text-dark stretched-link-title">
-          {{ product.name }}
+        <router-link :to="`/products/${product.slug}`" class="text-decoration-none text-dark">
+          {{ displayName }}
         </router-link>
       </h6>
 
-      <p v-if="product.shortDesc" class="text-muted-warm small mb-3 line-clamp-2">
-        {{ product.shortDesc }}
+      <p v-if="displayShort" class="text-muted-warm small mb-3 line-clamp-2">
+        {{ displayShort }}
       </p>
 
       <div class="mt-auto pt-2 d-flex justify-content-between align-items-center border-top" style="border-color: #f0ece4 !important">
@@ -169,7 +171,7 @@ async function handleWishlist() {
           @click="handleAddToCart"
         >
           <i class="bi bi-bag-plus me-1"></i>
-          {{ product.stock <= 0 ? 'Sold Out' : adding ? '...' : 'Add' }}
+          {{ product.stock <= 0 ? t('products.soldOut') : adding ? '…' : t('products.add') }}
         </button>
       </div>
     </div>

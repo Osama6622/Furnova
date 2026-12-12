@@ -8,10 +8,12 @@ import {
   evaluateCoupon,
   calculateOrderTotals,
 } from '../utils/pricing.js';
+import { resolveCurrency, convertFromBase, formatInCurrency } from '../utils/currency.js';
 
 function formatOrder(order) {
   return {
     ...order,
+    exchangeRate: Number(order.exchangeRate ?? 1),
     subtotal: Number(order.subtotal),
     discountAmount: Number(order.discountAmount),
     shippingCost: Number(order.shippingCost),
@@ -43,7 +45,11 @@ export const createOrder = asyncHandler(async (req, res) => {
     couponCode,
     notes,
     cardDetails,
+    currency: currencyCode,
   } = req.body;
+
+  // Rate comes from the database, never from the client.
+  const currency = await resolveCurrency(currencyCode || req.headers['x-currency']);
 
   // Validate simulated card details if MOCK_CARD is selected
   let cardLast4 = null;
@@ -114,7 +120,7 @@ export const createOrder = asyncHandler(async (req, res) => {
       couponRecord = await tx.coupon.findUnique({
         where: { code: couponCode.trim().toUpperCase() },
       });
-      discountAmount = evaluateCoupon(couponRecord, subtotal);
+      discountAmount = evaluateCoupon(couponRecord, subtotal, (v) => formatInCurrency(v, currency));
     }
 
     const totals = calculateOrderTotals({
@@ -164,6 +170,8 @@ export const createOrder = asyncHandler(async (req, res) => {
         shippingCost: totals.shippingCost,
         taxAmount: totals.taxAmount,
         totalAmount: totals.totalAmount,
+        currency: currency.code,
+        exchangeRate: currency.rate,
         couponId: couponRecord?.id || null,
         couponCode: couponRecord?.code || null,
         shippingName,
@@ -189,6 +197,9 @@ export const createOrder = asyncHandler(async (req, res) => {
             metadata: {
               simulated: true,
               provider: isOnlinePaid ? 'Furnova Simulated Gateway' : 'Cash on Delivery',
+              chargedCurrency: currency.code,
+              chargedAmount: convertFromBase(totals.totalAmount, currency),
+              exchangeRate: currency.rate,
             },
           },
         },
@@ -272,7 +283,7 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
     for (const item of order.items) {
       await tx.product.update({
         where: { id: item.productId },
-        data: { stock: { increment: item.quantity } },
+        data: { stock: { increment: item.quantity }, soldCount: { decrement: item.quantity } },
       });
     }
     return tx.order.update({

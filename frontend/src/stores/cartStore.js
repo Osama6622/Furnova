@@ -94,6 +94,7 @@ export const useCartStore = defineStore('cart', () => {
           product: {
             id: product.id,
             name: product.name,
+            nameAr: product.nameAr || null,
             slug: product.slug,
             price: Number(product.price),
             discountPrice: product.discountPrice ? Number(product.discountPrice) : null,

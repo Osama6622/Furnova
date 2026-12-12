@@ -3,7 +3,8 @@
 Furnova is a complete, working furniture & home-decor store: a **Vue 3** storefront and admin dashboard talking to an **Express + Prisma + PostgreSQL** REST API.
 
 - Storefront: browse, search, filter, sort, product details, reviews, wishlist, cart (guest + synced), coupons, 5-step checkout, orders, tracking, account area.
-- Admin: dashboard with real stats and revenue chart; product, category, order, customer and coupon management.
+- Admin: dashboard with real stats and revenue chart; product, category, order, customer, coupon and currency management.
+- **English + Arabic (RTL)** and **multi-currency (USD, EGP, SAR)** with admin-editable exchange rates. Prices are stored in USD; each order saves the currency and rate used at checkout.
 - Payments are **simulated** (Cash on Delivery + a mock gateway). Nothing real is charged; see *Payments* below.
 
 > New here? Read **[DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md)** for a file-by-file tour and "how do I change X?" recipes.
@@ -87,6 +88,7 @@ Backend tests run against the local seeded database. They create a throw-away us
 | Coupons | `POST /coupons/validate`; admin CRUD on `/coupons` |
 | Admin | `GET /admin/dashboard`, `/admin/revenue`, `/admin/orders`, `PUT /admin/orders/:id`, `/admin/customers`, `/admin/customers/:id`, `PATCH /admin/customers/:id/toggle-status` |
 | Newsletter | `POST /newsletter/subscribe` |
+| Currencies | `GET /currencies`, admin `PUT /currencies/:code` |
 
 Responses use `{ success, message?, data? }`; errors use `{ success:false, message, details? }`.
 
