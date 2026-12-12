@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { toggleLocale, localized } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
@@ -12,6 +12,7 @@ import { useCurrencyStore } from '@/stores/currencyStore';
 
 const { t, locale } = useI18n();
 const router = useRouter();
+const route = useRoute();
 const auth = useAuthStore();
 const cart = useCartStore();
 const wishlist = useWishlistStore();
@@ -27,6 +28,12 @@ onMounted(() => {
 });
 
 const categories = computed(() => categoriesStore.categories);
+
+// Vue Router's active classes ignore the query string, so every /products?category=... link
+// would look active. Decide it from the current category instead.
+const isProductsPage = computed(() => route.name === 'products');
+const activeCategory = computed(() => (isProductsPage.value ? route.query.category || '' : null));
+const isAllActive = computed(() => isProductsPage.value && !route.query.category);
 
 function submitSearch() {
   const q = search.value.trim();
@@ -140,8 +147,17 @@ async function logout() {
 
     <div class="border-top d-none d-lg-block" style="border-color: #f0ece4 !important">
       <div class="container d-flex gap-4 py-2 small overflow-auto">
-        <router-link class="nav-cat" to="/products">{{ t('nav.allProducts') }}</router-link>
-        <router-link v-for="c in categories" :key="c.id" class="nav-cat" :to="{ name: 'products', query: { category: c.slug } }">
+        <router-link class="nav-cat" :class="{ active: isAllActive }" active-class="" exact-active-class="" to="/products">{{ t('nav.allProducts') }}</router-link>
+        <router-link
+          v-for="c in categories"
+          :key="c.id"
+          class="nav-cat"
+          :class="{ active: activeCategory === c.slug }"
+          active-class=""
+          exact-active-class=""
+          :aria-current="activeCategory === c.slug ? 'page' : undefined"
+          :to="{ name: 'products', query: { category: c.slug } }"
+        >
           {{ localized(c, 'name') }}
         </router-link>
       </div>
@@ -155,8 +171,17 @@ async function logout() {
         </div>
       </form>
       <div class="d-flex flex-column gap-2">
-        <router-link class="nav-cat" to="/products" @click="menuOpen = false">{{ t('nav.allProducts') }}</router-link>
-        <router-link v-for="c in categories" :key="c.id" class="nav-cat" :to="{ name: 'products', query: { category: c.slug } }" @click="menuOpen = false">
+        <router-link class="nav-cat" :class="{ active: isAllActive }" active-class="" exact-active-class="" to="/products" @click="menuOpen = false">{{ t('nav.allProducts') }}</router-link>
+        <router-link
+          v-for="c in categories"
+          :key="c.id"
+          class="nav-cat"
+          :class="{ active: activeCategory === c.slug }"
+          active-class=""
+          exact-active-class=""
+          :to="{ name: 'products', query: { category: c.slug } }"
+          @click="menuOpen = false"
+        >
           {{ localized(c, 'name') }}
         </router-link>
       </div>
@@ -370,9 +395,13 @@ async function logout() {
   padding: 0.2rem 0;
   border-bottom: 2px solid transparent;
   transition: all 0.2s;
-  &:hover,
-  &.router-link-exact-active {
+  &:hover {
     color: var(--furnova-primary);
+    border-bottom-color: rgba(184, 155, 122, 0.45);
+  }
+  &.active {
+    color: var(--furnova-primary);
+    font-weight: 600;
     border-bottom-color: var(--furnova-secondary);
   }
 }
