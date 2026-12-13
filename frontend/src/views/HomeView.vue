@@ -112,18 +112,18 @@ onMounted(load);
           <router-link :to="{ name: 'products', query: { sort: 'popularity' } }" class="text-dark">{{ t('home.viewAll') }} <i class="bi bi-arrow-right"></i></router-link>
         </div>
         <div class="row g-4">
-          <div v-for="p in bestSellers" :key="p.id" class="col-6 col-lg-3"><ProductCard :product="p" /></div>
+          <div v-for="p in bestSellers" :key="p.id" class="col-12 col-sm-6 col-lg-3"><ProductCard :product="p" /></div>
         </div>
       </section>
 
       <section class="container pb-5">
-        <div class="promo rounded-4 text-white p-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div class="promo rounded-4 text-white p-4 p-md-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
           <div>
             <span class="eyebrow" style="color: #e3cfb2">{{ t('home.limitedTime') }}</span>
             <h2 class="display-6 mt-1 mb-1">{{ t('home.promoTitle') }}</h2>
             <p class="mb-0 opacity-75">{{ t('home.promoText', { code: 'FURNOVA20', amount: formatPrice(750) }) }}</p>
           </div>
-          <router-link :to="{ name: 'products', query: { category: 'sofas-couches' } }" class="btn btn-light btn-lg px-4">{{ t('home.shopSofas') }}</router-link>
+          <router-link :to="{ name: 'products', query: { category: 'sofas-couches' } }" class="btn btn-light btn-lg px-4 text-nowrap align-self-start align-self-md-center">{{ t('home.shopSofas') }}</router-link>
         </div>
       </section>
 
@@ -133,7 +133,7 @@ onMounted(load);
           <router-link :to="{ name: 'products', query: { sort: 'newest' } }" class="text-dark">{{ t('home.viewAll') }} <i class="bi bi-arrow-right"></i></router-link>
         </div>
         <div class="row g-4">
-          <div v-for="p in newArrivals" :key="p.id" class="col-6 col-lg-3"><ProductCard :product="p" /></div>
+          <div v-for="p in newArrivals" :key="p.id" class="col-12 col-sm-6 col-lg-3"><ProductCard :product="p" /></div>
         </div>
       </section>
     </template>
@@ -181,7 +181,7 @@ onMounted(load);
     </section>
 
     <section class="container section-pad">
-      <div class="rounded-4 bg-dark text-white text-center p-5">
+      <div class="rounded-4 bg-dark text-white text-center p-4 p-md-5">
         <h2 class="display-6">{{ t('home.newsletterTitle') }}</h2>
         <p class="opacity-75">{{ t('home.newsletterText') }}</p>
         <form class="d-flex gap-2 mx-auto flex-column flex-sm-row" style="max-width: 520px" @submit.prevent="subscribe">

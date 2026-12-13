@@ -143,9 +143,9 @@ async function handleWishlist() {
     </div>
 
     <div class="p-3 d-flex flex-column flex-grow-1">
-      <div class="d-flex justify-content-between align-items-center mb-1">
-        <span class="eyebrow" style="font-size: 0.66rem">{{ product.brand?.name || t('brand.name') }}</span>
-        <StarRating :rating="product.avgRating" :count="product.reviewCount" size="0.76rem" />
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1 card-meta">
+        <span class="eyebrow card-brand">{{ product.brand?.name || t('brand.name') }}</span>
+        <StarRating :rating="product.avgRating" :count="product.reviewCount" size="0.76rem" class="card-rating" />
       </div>
 
       <h6 class="font-serif fs-5 mb-1">
@@ -158,20 +158,22 @@ async function handleWishlist() {
         {{ displayShort }}
       </p>
 
-      <div class="mt-auto pt-2 d-flex justify-content-between align-items-center border-top" style="border-color: #f0ece4 !important">
-        <div>
-          <span class="fw-semibold fs-6">{{ formatPrice(product.discountPrice || product.price) }}</span>
-          <span v-if="product.discountPrice" class="text-muted-warm text-decoration-line-through small ms-1">
+      <div class="card-foot mt-auto pt-2 border-top">
+        <div class="card-price">
+          <span class="fw-semibold">{{ formatPrice(product.discountPrice || product.price) }}</span>
+          <span v-if="product.discountPrice" class="text-muted-warm text-decoration-line-through small">
             {{ formatPrice(product.price) }}
           </span>
         </div>
         <button
-          class="btn btn-furnova btn-sm px-3"
+          class="btn btn-furnova btn-sm card-add"
           :disabled="product.stock <= 0 || adding"
+          :aria-label="product.stock <= 0 ? t('products.soldOut') : t('products.addToCart')"
+          :title="product.stock <= 0 ? t('products.soldOut') : t('products.addToCart')"
           @click="handleAddToCart"
         >
-          <i class="bi bi-bag-plus me-1"></i>
-          {{ product.stock <= 0 ? t('products.soldOut') : adding ? '…' : t('products.add') }}
+          <i class="bi" :class="adding ? 'bi-hourglass-split' : 'bi-bag-plus'"></i>
+          <span class="card-add-label">{{ product.stock <= 0 ? t('products.soldOut') : t('products.add') }}</span>
         </button>
       </div>
     </div>
@@ -199,5 +201,50 @@ async function handleWishlist() {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* The card body adapts to the card's own width (works in 2-, 3- and 4-column grids). */
+.product-card {
+  container-type: inline-size;
+}
+.card-brand {
+  font-size: 0.66rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-rating { flex-shrink: 0; }
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-color: #f0ece4 !important;
+}
+.card-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.35rem;
+  min-width: 0;
+  line-height: 1.25;
+}
+.card-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  padding: 0.4rem 0.85rem;
+  white-space: nowrap;
+}
+
+/* Narrow cards (phones, two per row) */
+@container (max-width: 230px) {
+  .card-meta { flex-direction: column; gap: 0.15rem !important; }
+  .card-price { flex-direction: column; align-items: flex-start; }
+  .card-add { width: 38px; height: 38px; padding: 0; border-radius: 50%; }
+  .card-add-label { display: none; }
 }
 </style>

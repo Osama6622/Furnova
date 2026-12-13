@@ -2,7 +2,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { toggleLocale, localized } from '@/i18n';
+import { toggleLocale, setLocale, localized } from '@/i18n';
 import { useAuthStore } from '@/stores/authStore';
 import { useCartStore } from '@/stores/cartStore';
 import { useWishlistStore } from '@/stores/wishlistStore';
@@ -53,17 +53,14 @@ async function logout() {
 
 <template>
   <header class="bg-white border-bottom sticky-top" style="border-color: var(--furnova-border) !important">
-    <nav class="container py-3 d-flex align-items-center gap-3">
-      <button class="btn p-0 d-lg-none fs-3" aria-label="Menu" @click="menuOpen = !menuOpen">
+    <nav class="container py-3 d-flex align-items-center gap-2 gap-sm-3">
+      <button class="nav-burger d-lg-none" :aria-label="t('nav.menu')" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
         <i class="bi" :class="menuOpen ? 'bi-x-lg' : 'bi-list'"></i>
       </button>
 
-      <router-link to="/" class="text-decoration-none d-flex align-items-center gap-2" @click="menuOpen = false">
-        <span
-          class="d-inline-flex align-items-center justify-content-center rounded-2 text-white fw-bold font-serif"
-          style="width: 34px; height: 34px; background: var(--furnova-primary); font-size: 1.3rem"
-        >F</span>
-        <span class="font-serif fs-3 fw-bold text-dark" style="letter-spacing: 0.04em">{{ t('brand.name') }}</span>
+      <router-link to="/" class="brand text-decoration-none d-flex align-items-center gap-2" @click="menuOpen = false">
+        <span class="brand-mark font-serif">F</span>
+        <span class="brand-name font-serif fw-bold text-dark">{{ t('brand.name') }}</span>
       </router-link>
 
       <form class="flex-grow-1 mx-lg-4 d-none d-lg-block" style="max-width: 500px" role="search" @submit.prevent="submitSearch">
@@ -73,9 +70,9 @@ async function logout() {
         </div>
       </form>
 
-      <div class="ms-auto d-flex align-items-center gap-1 gap-md-2">
-        <!-- Currency -->
-        <div class="dropdown">
+      <div class="ms-auto d-flex align-items-center gap-1 gap-sm-2">
+        <!-- Currency (in the ☰ menu on phones) -->
+        <div class="dropdown d-none d-md-block">
           <button
             class="nav-pill dropdown-toggle"
             type="button"
@@ -102,10 +99,10 @@ async function logout() {
           </ul>
         </div>
 
-        <!-- Language -->
+        <!-- Language (in the ☰ menu on phones) -->
         <button
           type="button"
-          class="nav-pill"
+          class="nav-pill d-none d-md-inline-flex"
           :aria-label="locale === 'ar' ? 'Switch to English' : 'التبديل إلى العربية'"
           @click="toggleLocale"
         >
@@ -115,7 +112,7 @@ async function logout() {
 
         <!-- Account -->
         <div v-if="auth.isAuthenticated" class="dropdown">
-          <button class="nav-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <button class="nav-pill nav-pill-account dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" :aria-label="t('nav.myAccount')">
             <i class="bi bi-person-circle fs-6"></i>
             <span class="d-none d-md-inline">{{ auth.user.firstName }}</span>
           </button>
@@ -129,7 +126,7 @@ async function logout() {
             <li><button class="dropdown-item danger" @click="logout"><i class="bi bi-box-arrow-right"></i>{{ t('nav.signOut') }}</button></li>
           </ul>
         </div>
-        <router-link v-else to="/login" class="nav-pill">
+        <router-link v-else to="/login" class="nav-pill nav-pill-account" :aria-label="t('nav.signIn')">
           <i class="bi bi-person"></i><span class="d-none d-md-inline">{{ t('nav.signIn') }}</span>
         </router-link>
 
@@ -163,13 +160,39 @@ async function logout() {
       </div>
     </div>
 
-    <div v-if="menuOpen" class="d-lg-none border-top bg-white p-3">
+    <div v-if="menuOpen" class="d-lg-none border-top bg-white p-3 mobile-menu">
       <form class="mb-3" @submit.prevent="submitSearch">
         <div class="input-group">
-          <input v-model="search" type="search" class="form-control" :placeholder="t('nav.searchPlaceholder')" />
-          <button class="btn btn-furnova" type="submit"><i class="bi bi-search"></i></button>
+          <input v-model="search" type="search" class="form-control" :placeholder="t('nav.searchPlaceholder')" :aria-label="t('nav.searchPlaceholder')" />
+          <button class="btn btn-furnova" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
         </div>
       </form>
+
+      <!-- Language & currency live here on phones -->
+      <div class="d-md-none mb-3 d-grid gap-2">
+        <div class="pref-row">
+          <span class="pref-label"><i class="bi bi-translate"></i>{{ t('nav.language') }}</span>
+          <div class="seg" role="group" :aria-label="t('nav.language')">
+            <button type="button" :class="{ on: locale === 'en' }" @click="setLocale('en')">English</button>
+            <button type="button" :class="{ on: locale === 'ar' }" @click="setLocale('ar')">العربية</button>
+          </div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-label"><i class="bi bi-currency-exchange"></i>{{ t('nav.currency') }}</span>
+          <div class="seg" role="group" :aria-label="t('nav.currency')">
+            <button
+              v-for="c in currency.currencies"
+              :key="c.code"
+              type="button"
+              :class="{ on: c.code === currency.code }"
+              @click="currency.setCurrency(c.code)"
+            >
+              {{ c.code }}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="d-flex flex-column gap-2">
         <router-link class="nav-cat" :class="{ active: isAllActive }" active-class="" exact-active-class="" to="/products" @click="menuOpen = false">{{ t('nav.allProducts') }}</router-link>
         <router-link
@@ -190,6 +213,89 @@ async function logout() {
 </template>
 
 <style scoped lang="scss">
+/* Brand */
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 0.5rem;
+  background: var(--furnova-primary);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.brand-name {
+  font-size: 1.75rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.nav-burger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: -6px;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--furnova-primary);
+  font-size: 1.6rem;
+  &:hover { background: var(--furnova-sand); }
+}
+
+/* Mobile menu preferences */
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pref-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--furnova-muted);
+  i { color: var(--furnova-secondary-dark); }
+}
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--furnova-border);
+  border-radius: 999px;
+  background: #fff;
+  button {
+    border: 0;
+    background: transparent;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--furnova-primary);
+    transition: background-color 0.15s, color 0.15s;
+    &:hover { background: var(--furnova-sand); }
+    &.on { background: var(--furnova-primary); color: #fff; }
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Account becomes a 40px circle matching wishlist/cart */
+  .nav-pill-account {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    &.dropdown-toggle::after { display: none; }
+  }
+}
+@media (max-width: 400px) {
+  .brand-name { font-size: 1.4rem; }
+  .brand-mark { width: 30px; height: 30px; font-size: 1.1rem; }
+}
+
 /* Pill buttons: currency, language, account */
 .nav-pill {
   display: inline-flex;

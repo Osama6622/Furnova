@@ -40,6 +40,7 @@ async function logout() {
         <button class="btn btn-link side-link text-start w-100 px-3 py-2 text-decoration-none" @click="logout"><i class="bi bi-box-arrow-left me-2"></i>{{ t('nav.signOut') }}</button>
       </div>
     </aside>
+    <div v-if="open" class="admin-backdrop d-lg-none" @click="open = false"></div>
     <div class="flex-grow-1" style="min-width: 0">
       <header class="bg-white border-bottom px-3 py-3 d-flex align-items-center gap-3">
         <button class="btn d-lg-none fs-4 p-0" aria-label="Toggle menu" @click="open = !open"><i class="bi bi-list"></i></button>
@@ -71,10 +72,21 @@ async function logout() {
 @media (max-width: 991px) {
   .admin-side {
     position: fixed;
+    top: 0;
+    inset-inline-start: 0;
     z-index: 1040;
     transform: translateX(-100%);
     transition: transform 0.25s;
     &.open { transform: none; }
   }
+  /* In Arabic the sidebar lives on the right, so it hides to the right. */
+  [dir='rtl'] .admin-side { transform: translateX(100%); }
+  [dir='rtl'] .admin-side.open { transform: none; }
+}
+.admin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1035;
+  background: rgba(20, 18, 16, 0.45);
 }
 </style>

@@ -150,6 +150,15 @@ h1, h2, h3, .font-serif {
   }
 }
 
+// Data tables inside a scroll container: keep rows on one line and scroll sideways
+// instead of squeezing cells into tall, unreadable columns on small screens.
+.table-responsive > .table {
+  th,
+  td {
+    white-space: nowrap;
+  }
+}
+
 // Arabic / RTL Typography & Refinements
 [dir='rtl'] {
   body,

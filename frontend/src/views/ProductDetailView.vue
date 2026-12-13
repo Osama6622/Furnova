@@ -133,7 +133,7 @@ onMounted(load);
         <span class="text-dark">{{ displayName }}</span>
       </nav>
 
-      <div class="row g-5">
+      <div class="row g-4 g-lg-5">
         <div class="col-lg-7">
           <div class="furnova-card overflow-hidden mb-3" style="aspect-ratio: 4/3">
             <img :src="resolveImageUrl(images[activeImage]?.url)" :alt="displayName" class="img-cover" @error="onImageError" />
@@ -177,16 +177,16 @@ onMounted(load);
             </span>
           </p>
 
-          <div class="d-flex gap-2 mb-3">
-            <div class="input-group" style="width: 140px">
-              <button class="btn btn-outline-secondary" aria-label="Decrease" @click="quantity = Math.max(1, quantity - 1)">−</button>
-              <input v-model.number="quantity" type="number" min="1" :max="product.stock" class="form-control text-center px-0" aria-label="Quantity" />
-              <button class="btn btn-outline-secondary" aria-label="Increase" @click="quantity = Math.min(product.stock, quantity + 1)">+</button>
+          <div class="buy-row mb-3">
+            <div class="qty" role="group" :aria-label="t('cart.title')">
+              <button type="button" aria-label="Decrease" :disabled="quantity <= 1" @click="quantity = Math.max(1, quantity - 1)"><i class="bi bi-dash"></i></button>
+              <input v-model.number="quantity" type="number" min="1" :max="product.stock" inputmode="numeric" aria-label="Quantity" />
+              <button type="button" aria-label="Increase" :disabled="quantity >= product.stock" @click="quantity = Math.min(product.stock, quantity + 1)"><i class="bi bi-plus"></i></button>
             </div>
-            <button class="btn btn-furnova flex-grow-1" :disabled="product.stock <= 0 || adding" @click="addToCart">
-              <i class="bi bi-bag-plus me-2"></i>{{ adding ? t('products.adding') : t('products.addToCart') }}
+            <button class="btn btn-furnova buy-add" :disabled="product.stock <= 0 || adding" @click="addToCart">
+              <i class="bi bi-bag-plus"></i><span>{{ adding ? t('products.adding') : t('products.addToCart') }}</span>
             </button>
-            <button class="btn btn-outline-dark" :aria-label="inWishlist ? 'Remove from wishlist' : 'Add to wishlist'" @click="toggleWishlist">
+            <button class="btn btn-outline-dark buy-wish" :aria-label="inWishlist ? 'Remove from wishlist' : 'Add to wishlist'" @click="toggleWishlist">
               <i class="bi" :class="inWishlist ? 'bi-heart-fill text-danger' : 'bi-heart'"></i>
             </button>
           </div>
@@ -200,15 +200,15 @@ onMounted(load);
         </div>
       </div>
 
-      <div class="row g-5 mt-2">
+      <div class="row g-4 g-lg-5 mt-2">
         <div class="col-lg-6">
           <h3>{{ t('productDetail.description') }}</h3>
           <p class="text-muted-warm">{{ displayDesc }}</p>
         </div>
         <div class="col-lg-6">
           <h3>{{ t('productDetail.specifications') }}</h3>
-          <table class="table table-sm"><tbody>
-            <tr v-for="[k, v] in specs" :key="k"><th class="fw-medium" style="width: 40%; text-transform: none; letter-spacing: 0; font-size: 0.9rem">{{ k }}</th><td>{{ v }}</td></tr>
+          <table class="table table-sm specs-table"><tbody>
+            <tr v-for="[k, v] in specs" :key="k"><th class="fw-medium">{{ k }}</th><td>{{ v }}</td></tr>
           </tbody></table>
         </div>
       </div>
@@ -249,17 +249,77 @@ onMounted(load);
 
       <section v-if="store.relatedProducts.length" class="mt-5">
         <h3 class="mb-3">{{ t('productDetail.related') }}</h3>
-        <div class="row g-4"><div v-for="p in store.relatedProducts" :key="p.id" class="col-6 col-lg-3"><ProductCard :product="p" /></div></div>
+        <div class="row g-4"><div v-for="p in store.relatedProducts" :key="p.id" class="col-12 col-sm-6 col-lg-3"><ProductCard :product="p" /></div></div>
       </section>
 
       <section v-if="recent.length" class="mt-5">
         <h3 class="mb-3">{{ t('productDetail.recentlyViewed') }}</h3>
-        <div class="row g-4"><div v-for="p in recent" :key="p.id" class="col-6 col-lg-3"><ProductCard :product="p" /></div></div>
+        <div class="row g-4"><div v-for="p in recent" :key="p.id" class="col-12 col-sm-6 col-lg-3"><ProductCard :product="p" /></div></div>
       </section>
     </template>
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .thumb.active { border-color: var(--furnova-secondary) !important; box-shadow: 0 0 0 2px var(--furnova-secondary); }
+
+.buy-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+.qty {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 46px;
+  border: 1px solid #d5cfc4;
+  border-radius: 0.5rem;
+  background: #fff;
+  overflow: hidden;
+  button {
+    width: 38px;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--furnova-primary);
+    font-size: 1.05rem;
+    &:hover:not(:disabled) { background: var(--furnova-sand); }
+    &:disabled { opacity: 0.35; }
+  }
+  input {
+    width: 42px;
+    height: 100%;
+    border: 0;
+    text-align: center;
+    font-weight: 600;
+    -moz-appearance: textfield;
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    &:focus { outline: none; background: #faf8f4; }
+  }
+}
+.buy-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 1rem;
+  white-space: nowrap;
+  span { overflow: hidden; text-overflow: ellipsis; }
+}
+.buy-wish {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.specs-table th { width: 40%; text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+.specs-table td { word-break: break-word; }
 </style>

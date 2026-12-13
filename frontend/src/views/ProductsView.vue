@@ -119,16 +119,18 @@ onMounted(async () => {
         <h1 class="mb-0">{{ activeTitle }}</h1>
         <span class="text-muted-warm small">{{ t('products.count', { count: productsStore.pagination.total }) }}</span>
       </div>
-      <div class="d-flex gap-2 align-items-center">
-        <button class="btn btn-furnova-outline d-lg-none" @click="filtersOpen = !filtersOpen"><i class="bi bi-sliders me-1"></i>{{ t('products.filters') }}</button>
-        <select v-model="filters.sort" class="form-select" style="width: auto" aria-label="Sort" @change="applyFilters()">
+      <div class="toolbar">
+        <button class="btn btn-furnova-outline toolbar-filter d-lg-none" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen">
+          <i class="bi bi-sliders"></i><span>{{ t('products.filters') }}</span>
+        </button>
+        <select v-model="filters.sort" class="form-select toolbar-sort" :aria-label="t('products.sort.newest')" @change="applyFilters()">
           <option value="newest">{{ t('products.sort.newest') }}</option>
           <option value="popularity">{{ t('products.sort.popularity') }}</option>
           <option value="price_asc">{{ t('products.sort.priceAsc') }}</option>
           <option value="price_desc">{{ t('products.sort.priceDesc') }}</option>
           <option value="rating">{{ t('products.sort.rating') }}</option>
         </select>
-        <div class="btn-group">
+        <div class="btn-group toolbar-view d-none d-sm-inline-flex">
           <button class="btn" :class="viewMode === 'grid' ? 'btn-dark' : 'btn-outline-secondary'" aria-label="Grid view" @click="viewMode = 'grid'"><i class="bi bi-grid"></i></button>
           <button class="btn" :class="viewMode === 'list' ? 'btn-dark' : 'btn-outline-secondary'" aria-label="List view" @click="viewMode = 'list'"><i class="bi bi-list-ul"></i></button>
         </div>
@@ -189,7 +191,7 @@ onMounted(async () => {
         <EmptyState v-else-if="productsStore.products.length === 0" icon="bi-search" :title="t('products.emptyTitle')" :description="t('products.emptyDesc')" />
         <template v-else>
           <div v-if="viewMode === 'grid'" class="row g-4">
-            <div v-for="p in productsStore.products" :key="p.id" class="col-6 col-xl-4"><ProductCard :product="p" /></div>
+            <div v-for="p in productsStore.products" :key="p.id" class="col-12 col-sm-6 col-xl-4"><ProductCard :product="p" /></div>
           </div>
           <div v-else class="d-grid gap-3">
             <ProductCard v-for="p in productsStore.products" :key="p.id" :product="p" view-mode="list" />
@@ -215,6 +217,27 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.toolbar-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+.toolbar-sort { width: auto; min-width: 0; }
+.toolbar-view { flex-shrink: 0; }
+.pagination { flex-wrap: wrap; gap: 0.25rem 0; }
+
+@media (max-width: 575.98px) {
+  /* Full-width toolbar row on phones: [Filters] [Sort ▾────────] */
+  .toolbar { width: 100%; }
+  .toolbar-sort { flex: 1 1 auto; }
+}
+
 .page-item.active .page-link {
   background: var(--furnova-primary);
   border-color: var(--furnova-primary);

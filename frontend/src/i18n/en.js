@@ -9,6 +9,8 @@ export default {
   },
   nav: {
     searchPlaceholder: 'Search sofas, tables, lighting…',
+    menu: 'Menu',
+    language: 'Language',
     currency: 'Currency',
     allProducts: 'All Products',
     signIn: 'Sign in',

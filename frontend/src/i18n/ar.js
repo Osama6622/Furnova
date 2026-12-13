@@ -9,6 +9,8 @@ export default {
   },
   nav: {
     searchPlaceholder: 'ابحث عن كنب، طاولات، إضاءة…',
+    menu: 'القائمة',
+    language: 'اللغة',
     currency: 'العملة',
     allProducts: 'جميع المنتجات',
     signIn: 'تسجيل الدخول',
