@@ -2,6 +2,7 @@
 import AnnouncementBar from '@/components/layout/AnnouncementBar.vue';
 import SiteNavbar from '@/components/layout/SiteNavbar.vue';
 import SiteFooter from '@/components/layout/SiteFooter.vue';
+import ShoppingAssistant from '@/components/assistant/ShoppingAssistant.vue';
 </script>
 
 <template>
@@ -12,5 +13,6 @@ import SiteFooter from '@/components/layout/SiteFooter.vue';
       <router-view />
     </main>
     <SiteFooter />
+    <ShoppingAssistant />
   </div>
 </template>

@@ -33,6 +33,7 @@ It covers the whole shopping journey, from browsing and filtering through a 5-st
 ## Highlights
 
 - 🛍️ **Complete storefront:** search, category/brand/price/rating filters, sorting, pagination, grid and list views, product galleries, reviews, related and recently viewed products.
+- ✨ **AI Interior Shopping Assistant:** floating bilingual (EN/AR) stylist powered by Vercel AI SDK + AI Gateway (with a built-in smart catalog fallback) that recommends in-stock furniture and curated room bundles within the shopper's selected currency and adds them straight to the cart.
 - 🛒 **Smart cart:** works for guests (saved in the browser), syncs to the account on login, and merges both carts automatically.
 - 💳 **5-step checkout:** customer → address → shipping method → payment → review. Supports Cash on Delivery and a mock online card gateway.
 - 🌍 **English & Arabic:** full RTL layout, Arabic fonts, translated product content and translated API messages.
@@ -218,6 +219,7 @@ All endpoints are under `/api`. Responses use `{ success, message?, data? }`.
 | Orders | `POST /orders`, `GET /orders`, `GET /orders/:id`, `PUT /orders/:id/cancel` |
 | Coupons | `POST /coupons/validate`; admin CRUD on `/coupons` |
 | Currencies | `GET /currencies`; admin `PUT /currencies/:code` |
+| AI Assistant | `POST /assistant/chat` (catalog search, room bundles, multi-currency & EN/AR) |
 | Admin | `GET /admin/dashboard`, `GET /admin/revenue`, `GET /admin/orders`, `PUT /admin/orders/:id`, `GET /admin/customers`, `GET /admin/customers/:id`, `PATCH /admin/customers/:id/toggle-status` |
 
 </details>

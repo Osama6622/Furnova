@@ -61,6 +61,8 @@ git push -u origin main
 | `JWT_SECRET` | Output of `openssl rand -base64 48` |
 | `FRONTEND_URL` | `https://furnova-web.vercel.app` (fix it in Step 5 once you know the real URL) |
 | `JWT_EXPIRES_IN` | `7d` (optional) |
+| `AI_GATEWAY_API_KEY` | Optional — enables LLM responses for the AI Shopping Assistant via Vercel AI Gateway (if omitted and OIDC isn't enabled, Furnova automatically uses its built-in smart catalog assistant) |
+| `AI_GATEWAY_MODEL` | Optional — defaults to `google/gemini-3-flash` |
 
 5. Under **Settings → Functions**, set the function region to the **same region as your Neon database**. This matters a lot for latency.
 6. **Deploy.** The build runs `prisma migrate deploy`, which creates all tables.

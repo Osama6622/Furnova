@@ -55,6 +55,8 @@ const dict = {
   'Welcome to Furnova! You are subscribed to our design journal and exclusive offers.': 'أهلًا بك في فورنوفا! تم اشتراكك في نشرتنا وعروضنا الحصرية.',
   'Too many authentication attempts. Please try again in 15 minutes.': 'محاولات كثيرة. يرجى المحاولة بعد 15 دقيقة.',
   'Too many requests from this IP. Please slow down.': 'طلبات كثيرة جدًا. يرجى التمهّل.',
+  'Too many assistant messages. Please wait a few minutes before asking again.': 'أرسلت الكثير من الرسائل للمساعد. يرجى الانتظار بضع دقائق قبل المحاولة مجددًا.',
+  'Message cannot be empty': 'لا يمكن أن تكون الرسالة فارغة',
   'Customer not found.': 'لم يتم العثور على العميل.',
   'Coupon not found.': 'لم يتم العثور على القسيمة.',
   'Category not found.': 'لم يتم العثور على القسم.',

@@ -25,6 +25,9 @@ export const env = {
   // Vercel functions accept request bodies up to 4.5 MB, so keep uploads below that there.
   maxFileSizeMb: Number(process.env.MAX_FILE_SIZE_MB) || (process.env.VERCEL ? 4 : 5),
   blobToken: process.env.BLOB_READ_WRITE_TOKEN || '',
+  aiGatewayApiKey: process.env.AI_GATEWAY_API_KEY || '',
+  vercelOidcToken: process.env.VERCEL_OIDC_TOKEN || '',
+  aiGatewayModel: process.env.AI_GATEWAY_MODEL || 'google/gemini-3-flash',
 };
 
 // Backwards-compatible single value (first allowed origin).

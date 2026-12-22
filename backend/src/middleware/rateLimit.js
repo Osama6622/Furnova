@@ -22,3 +22,14 @@ export const apiLimiter = rateLimit({
     message: 'Too many requests from this IP. Please slow down.',
   },
 });
+
+export const assistantLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.nodeEnv === 'test' ? 1000 : 25,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many assistant messages. Please wait a few minutes before asking again.',
+  },
+});

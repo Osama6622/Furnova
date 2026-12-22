@@ -5,7 +5,7 @@ const toastStore = useToastStore();
 </script>
 
 <template>
-  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090">
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1095">
     <div
       v-for="t in toastStore.toasts"
       :key="t.id"
