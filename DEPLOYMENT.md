@@ -63,6 +63,12 @@ git push -u origin main
 | `JWT_EXPIRES_IN` | `7d` (optional) |
 | `AI_GATEWAY_API_KEY` | Optional — enables LLM responses for the AI Shopping Assistant via Vercel AI Gateway (if omitted and OIDC isn't enabled, Furnova automatically uses its built-in smart catalog assistant) |
 | `AI_GATEWAY_MODEL` | Optional — defaults to `google/gemini-3-flash` |
+| `PAYMOB_BASE_URL` | Optional — `https://accept.paymob.com` (Egypt) or `https://ksa.paymob.com` (Saudi Arabia) |
+| `PAYMOB_SECRET_KEY` | Optional — Paymob Secret Key (`egy_sk_test_...` / `sau_sk_test_...` / live key) |
+| `PAYMOB_PUBLIC_KEY` | Optional — Paymob Public Key (`egy_pk_test_...` / `sau_pk_test_...`) |
+| `PAYMOB_HMAC_SECRET` | Optional — HMAC secret from Paymob Dashboard → Settings → HMAC |
+| `PAYMOB_INTEGRATION_IDS` | Optional — comma-separated Paymob integration IDs (e.g. `123456,789012` or `card`) |
+| `BACKEND_PUBLIC_URL` | Optional — e.g. `https://furnova-api.vercel.app` (used for Paymob `notification_url` webhooks) |
 
 5. Under **Settings → Functions**, set the function region to the **same region as your Neon database**. This matters a lot for latency.
 6. **Deploy.** The build runs `prisma migrate deploy`, which creates all tables.

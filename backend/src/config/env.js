@@ -28,6 +28,18 @@ export const env = {
   aiGatewayApiKey: process.env.AI_GATEWAY_API_KEY || '',
   vercelOidcToken: process.env.VERCEL_OIDC_TOKEN || '',
   aiGatewayModel: process.env.AI_GATEWAY_MODEL || 'google/gemini-3-flash',
+  // Paymob Unified Checkout (Intention API v1) — Egypt (accept.paymob.com) & KSA (ksa.paymob.com)
+  paymobBaseUrl: (process.env.PAYMOB_BASE_URL || 'https://accept.paymob.com').replace(/\/$/, ''),
+  paymobSecretKey: process.env.PAYMOB_SECRET_KEY || '',
+  paymobPublicKey: process.env.PAYMOB_PUBLIC_KEY || '',
+  paymobHmacSecret: process.env.PAYMOB_HMAC_SECRET || '',
+  paymobIntegrationIds: (process.env.PAYMOB_INTEGRATION_IDS || '')
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map((v) => (/^\d+$/.test(v) ? Number(v) : v)),
+  paymobDefaultCurrency: (process.env.PAYMOB_DEFAULT_CURRENCY || 'EGP').trim().toUpperCase(),
+  backendPublicUrl: (process.env.BACKEND_PUBLIC_URL || '').replace(/\/$/, ''),
 };
 
 // Backwards-compatible single value (first allowed origin).

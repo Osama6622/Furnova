@@ -220,6 +220,7 @@ All endpoints are under `/api`. Responses use `{ success, message?, data? }`.
 | Coupons | `POST /coupons/validate`; admin CRUD on `/coupons` |
 | Currencies | `GET /currencies`; admin `PUT /currencies/:code` |
 | AI Assistant | `POST /assistant/chat` (catalog search, room bundles, multi-currency & EN/AR) |
+| Payments | `GET /payments/config`, `POST /payments/paymob/intention`, `POST /payments/paymob/webhook` (HMAC-SHA512 verified) |
 | Admin | `GET /admin/dashboard`, `GET /admin/revenue`, `GET /admin/orders`, `PUT /admin/orders/:id`, `GET /admin/customers`, `GET /admin/customers/:id`, `PATCH /admin/customers/:id/toggle-status` |
 
 </details>

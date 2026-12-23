@@ -25,6 +25,7 @@ const step = ref(0);
 const placing = ref(false);
 const stepError = ref('');
 const addresses = ref([]);
+const paymobEnabled = ref(false);
 
 const form = reactive({
   shippingName: `${auth.user?.firstName || ''} ${auth.user?.lastName || ''}`.trim(),
@@ -114,6 +115,20 @@ async function placeOrder() {
     };
     const order = await ordersStore.placeOrder(payload);
     cart.clearLocalState();
+
+    if (form.paymentMethod === 'PAYMOB') {
+      try {
+        const { data } = await api.post('/payments/paymob/intention', { orderId: order.id });
+        if (data?.data?.checkoutUrl) {
+          toast.success(t('checkout.paymobRedirecting'));
+          window.location.assign(data.data.checkoutUrl);
+          return;
+        }
+      } catch (payErr) {
+        toast.error(payErr.friendlyMessage || t('checkout.paymobStartError'));
+      }
+    }
+
     toast.success(t('checkout.orderPlaced'));
     router.replace({ name: 'order-confirmation', params: { id: order.id } });
   } catch (err) {
@@ -126,6 +141,13 @@ async function placeOrder() {
 
 onMounted(async () => {
   await cart.fetchCart();
+  try {
+    const { data } = await api.get('/payments/config');
+    paymobEnabled.value = Boolean(data?.data?.paymob?.enabled);
+    if (paymobEnabled.value) {
+      form.paymentMethod = 'PAYMOB';
+    }
+  } catch { /* optional */ }
   try {
     const { data } = await api.get('/users/addresses');
     addresses.value = data.data.addresses;
@@ -190,6 +212,10 @@ onMounted(async () => {
 
             <div v-else-if="step === 3">
               <h4 class="font-serif">{{ t('checkout.paymentMethod') }}</h4>
+              <label v-if="paymobEnabled" class="d-flex align-items-center gap-3 border rounded-3 p-3 mb-2" :class="{ 'border-dark': form.paymentMethod === 'PAYMOB' }" style="cursor: pointer">
+                <input v-model="form.paymentMethod" type="radio" class="form-check-input mt-0" value="PAYMOB" />
+                <div><div class="fw-medium"><i class="bi bi-shield-check me-2 text-success"></i>{{ t('checkout.paymob') }}</div><small class="text-muted-warm">{{ t('checkout.paymobNote') }}</small></div>
+              </label>
               <label class="d-flex align-items-center gap-3 border rounded-3 p-3 mb-2" :class="{ 'border-dark': form.paymentMethod === 'MOCK_CARD' }" style="cursor: pointer">
                 <input v-model="form.paymentMethod" type="radio" class="form-check-input mt-0" value="MOCK_CARD" />
                 <div><div class="fw-medium"><i class="bi bi-credit-card me-2"></i>{{ t('checkout.payOnline') }}</div><small class="text-muted-warm">{{ t('checkout.payOnlineNote') }}</small></div>
@@ -211,7 +237,7 @@ onMounted(async () => {
               <h4 class="font-serif">{{ t('checkout.reviewOrder') }}</h4>
               <div class="row g-3 small mb-3">
                 <div class="col-md-6"><strong>{{ t('checkout.shipTo') }}</strong><br />{{ form.shippingName }}<br />{{ form.shippingStreet }}<br />{{ form.shippingCity }}, {{ form.shippingState }} {{ form.shippingPostalCode }}<br />{{ form.shippingCountry }}</div>
-                <div class="col-md-6"><strong>{{ t('checkout.contact') }}</strong><br />{{ form.shippingEmail }}<br />{{ form.shippingPhone }}<br /><strong>{{ t('checkout.method') }}:</strong> {{ methods.find((m) => m.id === form.shippingMethod).label }}<br /><strong>{{ t('checkout.payment') }}:</strong> {{ form.paymentMethod === 'COD' ? t('checkout.cod') : t('checkout.payOnline') }}</div>
+                <div class="col-md-6"><strong>{{ t('checkout.contact') }}</strong><br />{{ form.shippingEmail }}<br />{{ form.shippingPhone }}<br /><strong>{{ t('checkout.method') }}:</strong> {{ methods.find((m) => m.id === form.shippingMethod).label }}<br /><strong>{{ t('checkout.payment') }}:</strong> {{ form.paymentMethod === 'COD' ? t('checkout.cod') : form.paymentMethod === 'PAYMOB' ? 'Paymob' : t('checkout.payOnline') }}</div>
               </div>
               <div v-for="i in cart.items" :key="i.id" class="d-flex justify-content-between border-top py-2 small">
                 <span>{{ i.quantity }} × {{ localized(i.product, 'name') }} <span class="text-muted-warm">{{ [i.selectedColor, i.selectedSize].filter(Boolean).join(' · ') }}</span></span>

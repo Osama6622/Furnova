@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import api from '@/services/api';
 import { useOrdersStore } from '@/stores/ordersStore';
 import { useToastStore } from '@/stores/toastStore';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
@@ -13,10 +14,26 @@ const route = useRoute();
 const store = useOrdersStore();
 const toast = useToastStore();
 const error = ref('');
+const paying = ref(false);
 const order = computed(() => store.currentOrder);
 
 const stages = ['PENDING', 'CONFIRMED', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const stageIndex = computed(() => stages.indexOf(order.value?.status));
+
+async function payWithPaymob() {
+  if (!order.value || paying.value) return;
+  paying.value = true;
+  try {
+    const { data } = await api.post('/payments/paymob/intention', { orderId: order.value.id });
+    if (data?.data?.checkoutUrl) {
+      window.location.assign(data.data.checkoutUrl);
+    }
+  } catch (err) {
+    toast.error(err.friendlyMessage || t('checkout.paymobStartError'));
+  } finally {
+    paying.value = false;
+  }
+}
 
 async function cancel() {
   if (!confirm(t('account.confirmCancel'))) return;
@@ -71,9 +88,21 @@ onMounted(async () => {
 
       <div class="row g-3">
         <div class="col-md-6"><div class="furnova-card p-3 small h-100"><strong>{{ t('checkout.shippingAddress') }}</strong><br />{{ order.shippingName }}<br />{{ order.shippingStreet }}<br />{{ order.shippingCity }}, {{ order.shippingState }} {{ order.shippingPostalCode }}<br />{{ order.shippingCountry }}</div></div>
-        <div class="col-md-6"><div class="furnova-card p-3 small h-100"><strong>{{ t('checkout.payment') }}</strong><br />{{ order.paymentMethod === 'COD' ? t('checkout.cod') : t('checkout.payOnline') }}<span v-if="order.payment?.cardLast4"> · •••• {{ order.payment.cardLast4 }}</span><br />{{ t('cart.shipping') }}: {{ order.shippingMethod }}</div></div>
+        <div class="col-md-6"><div class="furnova-card p-3 small h-100"><strong>{{ t('checkout.payment') }}</strong><br />{{ order.paymentMethod === 'COD' ? t('checkout.cod') : order.paymentMethod === 'PAYMOB' ? 'Paymob' : t('checkout.payOnline') }}<span v-if="order.payment?.cardLast4"> · •••• {{ order.payment.cardLast4 }}</span><div v-if="order.payment?.transactionId" class="text-muted-warm mt-1">TXN: {{ order.payment.transactionId }}</div>{{ t('cart.shipping') }}: {{ order.shippingMethod }}</div></div>
       </div>
-      <button v-if="['PENDING', 'CONFIRMED'].includes(order.status)" class="btn btn-outline-danger mt-3" @click="cancel">{{ t('account.cancelOrder') }}</button>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <button
+          v-if="order.paymentMethod === 'PAYMOB' && ['PENDING', 'FAILED'].includes(order.paymentStatus) && order.status !== 'CANCELLED'"
+          type="button"
+          class="btn btn-furnova-accent"
+          :disabled="paying"
+          @click="payWithPaymob"
+        >
+          <i class="bi bi-shield-check me-1"></i>
+          {{ order.paymentStatus === 'FAILED' ? t('checkout.paymobRetry') : t('checkout.paymobNow') }}
+        </button>
+        <button v-if="['PENDING', 'CONFIRMED'].includes(order.status)" class="btn btn-outline-danger" @click="cancel">{{ t('account.cancelOrder') }}</button>
+      </div>
     </div>
   </div>
 </template>

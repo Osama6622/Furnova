@@ -151,7 +151,8 @@ export const createOrder = asyncHandler(async (req, res) => {
       });
     }
 
-    const isOnlinePaid = paymentMethod === 'MOCK_CARD';
+    const isMockPaid = paymentMethod === 'MOCK_CARD';
+    const isPaymob = paymentMethod === 'PAYMOB';
     const orderNumber = `FRN-${new Date().getFullYear()}-${crypto
       .randomBytes(3)
       .toString('hex')
@@ -161,8 +162,8 @@ export const createOrder = asyncHandler(async (req, res) => {
       data: {
         orderNumber,
         userId: req.user.id,
-        status: isOnlinePaid ? 'CONFIRMED' : 'PENDING',
-        paymentStatus: isOnlinePaid ? 'PAID' : 'PENDING',
+        status: isMockPaid ? 'CONFIRMED' : 'PENDING',
+        paymentStatus: isMockPaid ? 'PAID' : 'PENDING',
         paymentMethod,
         shippingMethod,
         subtotal: totals.subtotal,
@@ -187,16 +188,20 @@ export const createOrder = asyncHandler(async (req, res) => {
         payment: {
           create: {
             method: paymentMethod,
-            status: isOnlinePaid ? 'PAID' : 'PENDING',
+            status: isMockPaid ? 'PAID' : 'PENDING',
             amount: totals.totalAmount,
-            transactionId: isOnlinePaid
+            transactionId: isMockPaid
               ? `SIM_PAY_${Date.now()}_${crypto.randomBytes(3).toString('hex').toUpperCase()}`
               : null,
             cardLast4,
-            paidAt: isOnlinePaid ? new Date() : null,
+            paidAt: isMockPaid ? new Date() : null,
             metadata: {
-              simulated: true,
-              provider: isOnlinePaid ? 'Furnova Simulated Gateway' : 'Cash on Delivery',
+              simulated: !isPaymob && isMockPaid,
+              provider: isPaymob
+                ? 'Paymob'
+                : isMockPaid
+                  ? 'Furnova Simulated Gateway'
+                  : 'Cash on Delivery',
               chargedCurrency: currency.code,
               chargedAmount: convertFromBase(totals.totalAmount, currency),
               exchangeRate: currency.rate,

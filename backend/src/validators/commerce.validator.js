@@ -25,7 +25,7 @@ export const createOrderSchema = z.object({
   shippingPostalCode: z.string().trim().min(3, 'Postal code is required').max(30),
   shippingCountry: z.string().trim().min(2, 'Country is required').max(100).default('United States'),
   shippingMethod: z.enum(['STANDARD', 'EXPRESS', 'WHITE_GLOVE']).default('STANDARD'),
-  paymentMethod: z.enum(['COD', 'MOCK_CARD']),
+  paymentMethod: z.enum(['COD', 'MOCK_CARD', 'PAYMOB']),
   couponCode: z.string().trim().max(40).optional().nullable(),
   notes: z.string().trim().max(500).optional().nullable(),
   currency: z.string().trim().length(3).toUpperCase().optional(),

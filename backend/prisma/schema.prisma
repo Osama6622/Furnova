@@ -34,6 +34,7 @@ enum PaymentStatus {
 enum PaymentMethod {
   COD
   MOCK_CARD
+  PAYMOB
 }
 
 enum ShippingMethod {
